@@ -71,6 +71,7 @@ button.link:hover,button.link:focus-visible{color:var(--ink);outline:none}
 #bD{right:128px;bottom:18px;width:78px;height:78px;--c:#d9a521}
 #bP{right:26px;bottom:138px;width:78px;height:78px;--c:#3f78d0}
 #bE{right:37px;bottom:228px;width:56px;height:56px;--c:#f1ead6}
+#bI{right:118px;bottom:318px;width:62px;height:62px;--c:#ffd34d;pointer-events:auto}#bI i{font-size:26px}
 #bE i{font-size:24px}
 #bS{right:112px;bottom:186px;width:56px;height:56px;--c:#9fc8ff}
 #bS i{font-size:24px}
@@ -130,6 +131,7 @@ button.link:hover,button.link:focus-visible{color:var(--ink);outline:none}
   #bR{right:96px;bottom:98px;width:54px;height:54px}
   #bP{right:26px;bottom:120px;width:64px;height:64px}
   #bE{right:187px;bottom:87px;width:46px;height:46px}#bE i{font-size:20px}
+  #bI{right:250px;bottom:150px;width:54px;height:54px}#bI i{font-size:22px}
   #bS{right:190px;bottom:22px;width:54px;height:54px}#bS i{font-size:22px}
   #bC{right:156px;bottom:142px;width:38px;height:38px}#bC i{font-size:18px}
 }
@@ -253,6 +255,7 @@ button.ghost:focus-visible{outline:2px solid var(--red);outline-offset:3px}
 <div id="touch">
   <div id="joy"></div>
   <div id="pad"></div>
+  <div class="tb" id="bI" style="display:none"><i>말</i>TALK</div>
   <div class="tb" id="bE"><i>원</i>SWAP</div>
   <div class="tb" id="bS"><i>술</i>ARTS</div>
   <div class="tb" id="bC"><i>택</i></div>
@@ -292,6 +295,7 @@ button.ghost:focus-visible{outline:2px solid var(--red);outline-offset:3px}
     <b>처형 Execute</b><span>Attack a dazed foe (stars) to finish it and heal.</span>
     <b>혈 Blood Art</b><span>E or Shift, 50 blood: invulnerable dash-slash.</span>
     <b>비술 Secret Arts</b><span>Hold F (or the wheel button), let go to cast; the scroll wheel, 1–7 or R picks one; 8, 9 and 0 are your element's three Forms, cast with a tap. The bar at the bottom shows them all with keys and costs (click or tap a slot to pick). Grand Art gathers your element (keep holding past full for its Ultimate), Blood Vortex drags foes in, Time stops the fight (hold to rewind), the Cleave cuts a line, Shadow Legion sends shades through foes, Blood Starfall rains on an area, Blood Chain binds foes so they share damage. All cost blood.</span>
+    <b>말 Interact</b><span>G or Enter (the 말 button on touch): talk to people, read notes, pray at shrines.</span>
     <b>원소 Elements</b><span>Q or the swap button. Fire burns, Water slows and freezes, Wind launches, Lightning chains, Earth cracks guards, Venom spreads poison, Moon marks foes, Wood roots foes and heals you, Snow chills and freezes. You can hold three elements; the one you swapped from rides along on every swing and adds its effect. Swap mid-fight to trigger reactions.</span>
     <b>Tells</b><span>Ring closes = strike lands. <span class="tr">Red</span> parry or dodge. <span class="tp">Purple</span> dodge only.</span>
   </div>
@@ -458,6 +462,7 @@ window.addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='Escape'&&$
   if(/^Digit[0-9]$/.test(e.code)&&G.state==='play'&&!A.act&&P){A.sel=(+e.code.slice(-1)+9)%10;if(A.sel>=curArts().length)A.sel=0;artName()}
   if(e.code==='KeyE'||e.code==='ShiftLeft'||e.code==='ShiftRight'||e.code==='KeyL'){inp.pR=true}
   if(e.code==='KeyQ'||e.code==='Tab'){inp.pQ=true;e.preventDefault()}
+  if(e.code==='KeyG'||e.code==='Enter'||e.code==='NumpadEnter'){inp.pI=true}
   if(e.code==='Escape'||e.code==='KeyP')togglePause();
   if(e.code.startsWith('Arrow'))e.preventDefault()});
 window.addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyJ')inp.hA=false;if(e.code==='KeyF'){inp.hS=false;inp.rS=true}});
@@ -1663,14 +1668,14 @@ function kNPC(n){const F=FR(n.x,n.y,n.a!==undefined?n.a:PI/2);
     addObs({k:'c',x:n.x,y:n.y,r:11})}
   S.npcs.push(Object.assign({},n,{played:new Set()}))}
 function npcVariant(n){if(n.fn)return n.fn();for(let i=0;i<(n.v||[]).length;i++)if(cond(n.v[i].if))return{key:i,v:n.v[i]};return null}
-function npcCheck(){for(const n of S.npcs){const d=Math.hypot(P.x-n.x,P.y-n.y);if(d>150&&n.repeat)n.played.clear();if(d>58)continue;const r=npcVariant(n);if(!r||n.played.has(r.key))continue;n.played.add(r.key);talkNpc(n,r.v);return true}return false}
+function npcCheck(){for(const n of S.npcs){const d=Math.hypot(P.x-n.x,P.y-n.y);if(d>150&&n.repeat)n.played.clear();if(d>70)continue;const r=npcVariant(n);if(!r||n.played.has(r.key))continue;if(!iaGate(n.x,n.y,'말하기 · Talk'))continue;n.played.add(r.key);talkNpc(n,r.v);return true}return false}
 function talkNpc(n,v){openTalk(v.lines,()=>{if(v.set)setFlag(v.set);if(v.then)v.then();if(v.give)offerCards(v.giveT||'선물 · A gift',3,1,1,()=>{G.state='play';last=performance.now()})})}
 function kLore(L){const col=L.kind==='mem'?0xff3048:L.kind==='item'?0xffd34d:0x9fb8ff;const F=FR(L.x,L.y,0);
   if(L.kind==='doc'){bx(M_.dstone,F,0,8,0,12,16,10);bx(M_.lwood,F,0,17,0,18,3,8)}
   const ring=new T.Mesh(GEO.ring,new T.MeshBasicMaterial({color:col,transparent:true,opacity:.6,blending:T.AdditiveBlending,depthWrite:false}));ring.scale.setScalar(24);ring.position.set(L.x,1.4,L.y);
   const ic=new T.Mesh(SG.ico,new T.MeshBasicMaterial({color:col,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false}));ic.scale.setScalar(5);ic.position.set(L.x,30,L.y);
   S.disp.push(ring.material,ic.material);S.world.add(ring,ic);const used=!!(L.once&&flag(L.once));ring.visible=ic.visible=!used;S.lore.push(Object.assign({},L,{used,ring,ic}))}
-function loreCheck(){for(const L of S.lore){if(L.used||!cond(L.need))continue;if(Math.hypot(P.x-L.x,P.y-L.y)>36)continue;L.used=true;L.ring.visible=L.ic.visible=false;
+function loreCheck(){for(const L of S.lore){if(L.used||!cond(L.need))continue;if(Math.hypot(P.x-L.x,P.y-L.y)>56)continue;if(!iaGate(L.x,L.y,L.kind==='mem'?'기억 · Remember':L.kind==='item'?'줍기 · Take':'읽기 · Read'))continue;L.used=true;L.ring.visible=L.ic.visible=false;
     if(L.kind==='mem')setFlag(L.id);else if(L.kind==='doc')setFlag('lore_'+L.id);if(L.set)setFlag(L.set);sfx(760,.25,'sine',.05,200);
     const lines=L.kind==='item'?L.lines:L.lines.map(s=>[(L.kind==='mem'?'%':'#')+L.t,s]);openTalk(lines,()=>{if(L.then)L.then()});return true}return false}
 function marksCheck(){for(const m of S.marks){if(m.found||Math.hypot(P.x-m.x,P.y-m.y)>320)continue;m.found=true;S.disc=(S.disc||0)+1;text(P.x,P.y-58,'발견 · '+m.name,'#ffd34d',true);sfx(980,.3,'sine',.04,-300);return}}
@@ -1703,9 +1708,9 @@ function fightTick(dt){const F=S.fight,st=F.st;
   S.fight=null;callout('정화','#ffd34d');sfx(660,.5,'triangle',.07,330);heal(P.maxHp*(st.boss?.4:.15));G.score+=st.boss?400:120;
   const fin=()=>{G.state='play';last=performance.now();if(S.open)mastGain();if(st.onDone)st.onDone();else nextStep()};
   if(st.reward)offerCards(st.boss?'적 소멸 · The demon is unmade':'정화 · The ground is cleansed',st.boss?5:4,st.boss?3:2,st.boss?2:1,fin);else fin()}
-function storyTick(dt){if(S.open)return owTick(dt);const st=curStep(),p=P;if(!st)return;
+function storyTick(dt){iaNow=!!inp.pI;inp.pI=false;G.iaP=null;if(S.open)return owTick(dt);const st=curStep(),p=P;if(!st)return;
   if(S.pack){if(!G.queue.length&&!enemies.length){S.pack.done=true;S.pack=null;heal(12);addBlood(15);callout('정화','#ffd34d');sfx(520,.3,'triangle',.06,260)}}
-  else if(!S.fight){for(const s of S.shrines)if(!s.used&&Math.hypot(p.x-s.x,p.y-s.y)<44)return useShrine(s);if(loreCheck()||npcCheck())return;marksCheck();
+  else if(!S.fight){for(const s of S.shrines)if(!s.used&&Math.hypot(p.x-s.x,p.y-s.y)<60&&iaGate(s.x,s.y,'기도 · Pray'))return useShrine(s);if(loreCheck()||npcCheck())return;marksCheck();
     for(const k of S.packs)if(!k.done&&Math.hypot(p.x-k.x,p.y-k.y)<k.R*.8){startPack(k);break}}
   switch(st.t){
     case'talk':if(!G.banner&&!S.pack&&!enemies.length)openTalk(st.lines,nextStep);break;
@@ -1842,7 +1847,7 @@ function owTown(d,C,X,Y,tk){const R=420;S.clear.push({x:X,y:Y,r:110});C.plazas.p
   owShrine(d,X-70,Y+70);owHouses(d,X,Y,360,18,['giwa','giwa','choga'],0);owHouses(d,X,Y,640,5,['choga'],0);for(const r of d.roads)roadLamps(r,3);owTrees(d,18,tk,600)}
 function owGround(d,C){const S0=coarse?512:1024,k=S0/CS,[c,g]=cvs(S0,S0),th=THEMES[d.theme];g.scale(k,k);g.translate(-d.x0,-d.y0);
   const line=(pts,w,col)=>{g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';g.lineJoin='round';g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke()};
-  g.fillStyle=th.base;g.fillRect(d.x0,d.y0,CS,CS);for(let i=0;i<70;i++){g.globalAlpha=.22;g.fillStyle=th.blot[i%4];g.beginPath();g.ellipse(d.x0+sr(0,CS),d.y0+sr(0,CS),sr(40,240),sr(30,150),sr(0,3),0,TAU);g.fill()}g.globalAlpha=1;
+  g.fillStyle=th.base;g.fillRect(d.x0,d.y0,CS,CS);for(let i=0;i<70;i++){g.globalAlpha=.22;g.fillStyle=th.blot[i%4];g.beginPath();g.ellipse(d.x0+sr(0,CS),d.y0+sr(0,CS),sr(40,240),sr(30,150),sr(0,3),0,TAU);g.fill()}g.globalAlpha=1;owSeam(g,d);
   if(C.bloodGround){const rg=g.createRadialGradient(d.hx,d.hy,40,d.hx,d.hy,420);rg.addColorStop(0,'rgba(90,6,16,.85)');rg.addColorStop(1,'rgba(40,0,6,0)');g.fillStyle=rg;g.fillRect(d.x0,d.y0,CS,CS)}
   for(const[x0,y0,x1,y1]of C.fields){g.fillStyle=th.field;g.fillRect(x0,y0,x1-x0,y1-y0);g.strokeStyle='rgba(40,30,20,.5)';g.lineWidth=5;for(let x=x0;x<=x1;x+=110){g.beginPath();g.moveTo(x,y0);g.lineTo(x,y1);g.stroke()}for(let y=y0;y<=y1;y+=80){g.beginPath();g.moveTo(x0,y);g.lineTo(x1,y);g.stroke()}}
   for(const w of S.water)if(w.k==='p'){g.fillStyle=th.bank;g.fillRect(w.minx-26,w.miny-26,w.maxx-w.minx+52,w.maxy-w.miny+52)}
@@ -2032,7 +2037,7 @@ function owBuild(d){sg();M_=owMats(d.theme);B_=new Batch();RG=new Map();srand=se
   const C={d,props:[],grp:new T.Group(),lamps:[],fires:[],shrines:[],npcs:[],lore:[],water:[],bridges:[],islands:[],packs:[],marks:[],nests:[],disp:[],fields:[],plazas:[]};
   const keys=['world','lamps','fires','shrines','water','npcs','lore','bridges','islands','marks','disp','clear','roads','mm'],sv={};for(const k of keys)sv[k]=S[k];
   Object.assign(S,{world:C.grp,lamps:C.lamps,fires:C.fires,shrines:C.shrines,water:C.water,npcs:C.npcs,lore:C.lore,bridges:C.bridges,islands:C.islands,marks:C.marks,disp:C.disp,clear:[],roads:d.roads,mm:[]});
-  try{owContent(d,C);owGround(d,C);addGrass(C.grp,d.theme,d.x0,d.y0,CS,CS,C.plazas,coarse?2000:9000,C.disp,d.site==='nest'||d.site==='lair'?.25:1);paveSlabs(C.plazas);B_.build(C.grp,d.X,d.Y)}finally{for(const k of keys)S[k]=sv[k];if(RG)for(const g of RG.values())g.dispose();RG=null;B_=null;M_=null;srand=Math.random}
+  try{owContent(d,C);owGround(d,C);addGrass(C.grp,d.theme,d.x0,d.y0,CS,CS,C.plazas,coarse?2000:9000,C.disp,d.site==='nest'||d.site==='lair'?.25:1,owGrassBlend(d));paveSlabs(C.plazas);B_.build(C.grp,d.X,d.Y)}finally{for(const k of keys)S[k]=sv[k];if(RG)for(const g of RG.values())g.dispose();RG=null;B_=null;M_=null;srand=Math.random}
   S.obs.length=0;OW.root.add(C.grp);return C}
 function owLoad(cx,cy){const d=descOf(cx,cy);if(OW.ch.has(d.k))return;OW.ch.set(d.k,owBuild(d))}
 function owUnload(k){const C=OW.ch.get(k);if(!C)return;OW.root.remove(C.grp);for(const x of C.disp)x.dispose();const i0=Math.round(C.d.x0/GS),j0=Math.round(C.d.y0/GS),n=CS/GS;
@@ -2051,7 +2056,7 @@ function finishQuest(q){if(q.done)return;q.done=true;const rw=q.reward||{};for(c
   const next=()=>{G.state='play';last=performance.now();if(q.after)q.after();owSave()};if(rw.picks)offerCards('임무 완료 · '+q.title,4,rw.picks,1,next);else next()}
 function owQuests(){for(const q of OW.quests){if(q.done)continue;const s=qStage(q);if(!s){finishQuest(q);return true}const d=Math.hypot(P.x-s.x,P.y-s.y);
     if(s.pre&&!s.preDone&&d<(s.preR||(s.R||100)+150)){s.preDone=true;openTalk(s.pre,()=>{});return true}
-    if((s.t==='go'||s.t==='talk')&&d<(s.r||110)){if(s.lines)openTalk(s.lines,()=>advQuest(q));else{sfx(880,.2,'triangle',.05,200);advQuest(q)}return true}
+    if((s.t==='go'||s.t==='talk')&&d<(s.r||110)){if(s.t==='talk'&&s.lines&&(s.r||110)<=160&&!iaGate(s.x,s.y,'말하기 · Talk'))continue;if(s.lines)openTalk(s.lines,()=>advQuest(q));else{sfx(880,.2,'triangle',.05,200);advQuest(q)}return true}
     if(s.t==='fight'&&!S.fight&&!S.pack&&d<s.R-30){s.onDone=()=>{if(s.post)openTalk(s.post,()=>advQuest(q));else advQuest(q)};startFight(s);return true}
     if(s.t==='nest'&&OW.cleared.has(s.key)){advQuest(q);return true}
     if(s.t==='flag'&&cond(s.f)){advQuest(q);return true}}return false}
@@ -2060,7 +2065,7 @@ function owTick(dt){const p=P;owStream(false);evTick(dt);const[cx,cy]=chunkOf(p.
     if(OW.theme!==d.theme){OW.theme=d.theme;STG.init=false;applyStage(OWST[d.theme])}}
   if(S.pack){if(!G.queue.length&&!enemies.length){S.pack.done=true;S.pack=null;heal(12);addBlood(15);callout('정화','#ffd34d');mastGain()}else if(Math.hypot(p.x-S.pack.x,p.y-S.pack.y)>1300){S.pack=null;G.queue=[];bark('seol','Lost them.')}return}
   if(S.fight){fightTick(dt);return}
-  for(const s of S.shrines)if(!s.used&&Math.hypot(p.x-s.x,p.y-s.y)<44){useShrine(s);owSave();return}
+  for(const s of S.shrines)if(!s.used&&Math.hypot(p.x-s.x,p.y-s.y)<60&&iaGate(s.x,s.y,'기도 · Pray')){useShrine(s);owSave();return}
   if(loreCheck()||npcCheck()||owQuests())return;
   for(const n of OW.nests){if(OW.cleared.has(n.key))continue;if(Math.hypot(p.x-n.x,p.y-n.y)<n.R-30){n.onDone=()=>{OW.cleared.add(n.key);owSave()};startFight(n);return}}
   for(const k of S.packs)if(!k.done&&Math.hypot(p.x-k.x,p.y-k.y)<k.R*.8){startPack(k);if(k.hostile)bark('nar','The '+CLANS[k.hostile].en+' has not forgotten what you said about them.');return}
@@ -2748,16 +2753,16 @@ function postRender(){const o=POST;grassU.value=performance.now()/1000;if(!o.on)
   catch(e){o.on=false;renderer.setRenderTarget(null);renderer.render(scene,camera)}}
 let grassG=null,grassM=null;
 const GRASS={spring:[['#5a8a3a','#74a84a','#93c25a'],['#ffd0e0','#fff3b0','#ffffff']],autumn:[['#7c6c32','#94803a','#a89042'],['#e08a2a','#c8442a','#f2d24a']],palace:[['#46583a','#5a6e42','#70844e'],['#c8243a','#e8dcc0']],ember:[['#6a5230','#806438','#967842'],[]],snow:[['#b8b08a','#a89e7a','#cfc8a8'],[]]};
-function addGrass(grp,theme,x0,y0,w,h,plazas,n,disp,dens){const G0=GRASS[theme]||GRASS.spring;n=Math.round(n*(theme==='snow'?.12:theme==='ember'?.45:1)*(dens||1)*(coarse?1:1.25));if(n<1)return;
+function addGrass(grp,theme,x0,y0,w,h,plazas,n,disp,dens,blend){const G0=GRASS[theme]||GRASS.spring,tmul=theme==='snow'?.12:theme==='ember'?.45:1;n=Math.round(n*(blend?blend.mul:tmul)*(dens||1)*(coarse?1:1.25));if(n<1)return;
   if(!grassG){const pos=[],col=[],nor=[];for(let b=0;b<9;b++){const a=b*.698+.3,cx=Math.cos(a),cz=Math.sin(a),hh=4.5+((b*37)%10)*.6,ox=Math.cos(a*2.3)*(1.2+b%3),oz=Math.sin(a*2.3)*(1.2+b%3),lx=ox+Math.cos(a+1.2)*2.4,lz=oz+Math.sin(a+1.2)*2.4;pos.push(ox-cx*1.5,0,oz-cz*1.5,ox+cx*1.5,0,oz+cz*1.5,lx,hh,lz);col.push(.44,.44,.44,.44,.44,.44,.94,.94,.94);nor.push(0,1,0,0,1,0,0,1,0)}
     grassG=new T.BufferGeometry();grassG.setAttribute('position',new T.Float32BufferAttribute(pos,3));grassG.setAttribute('color',new T.Float32BufferAttribute(col,3));grassG.setAttribute('normal',new T.Float32BufferAttribute(nor,3));
     grassM=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});grassM.userData.shared=true;
     grassM.onBeforeCompile=sh=>{sh.uniforms.uT=grassU;sh.vertexShader='uniform float uT;\n'+sh.vertexShader.replace('#include <lights_lambert_vertex>','#include <lights_lambert_vertex>\n#ifdef DOUBLE_SIDED\nvLightBack=vLightFront;vIndirectBack=vIndirectFront;\n#endif').replace('#include <begin_vertex>','vec3 transformed=vec3(position);\n#ifdef USE_INSTANCING\nfloat gw=sin(uT*1.6+instanceMatrix[3].x*.021+instanceMatrix[3].z*.017)+.5*sin(uT*2.9+instanceMatrix[3].z*.05+instanceMatrix[3].x*.03);transformed.x+=gw*position.y*.11;transformed.z+=gw*position.y*.06;\n#endif')}}
-  const pts=[];for(let i=0;i<n*1.7&&pts.length<n;i++){const x=x0+Math.random()*w,y=y0+Math.random()*h;if(roadDist(x,y)<9||blocked(x,y,5)||inWater(x,y,7))continue;let ok=true;for(const q of plazas)if(q&&x>q[0]-4&&x<q[2]+4&&y>q[1]-4&&y<q[3]+4){ok=false;break}if(ok)pts.push(x,y)}
+  const pts=[];for(let i=0;i<n*1.7&&pts.length<n;i++){const x=x0+Math.random()*w,y=y0+Math.random()*h;if(roadDist(x,y)<9||blocked(x,y,5)||inWater(x,y,7))continue;if(blend&&Math.random()>blend.dens(x,y)/blend.mul)continue;let ok=true;for(const q of plazas)if(q&&x>q[0]-4&&x<q[2]+4&&y>q[1]-4&&y<q[3]+4){ok=false;break}if(ok)pts.push(x,y)}
   if(!pts.length)return;const CELL=700,cells=new Map(),cl=new T.Color(),fl=G0[1];for(let i=0;i<pts.length;i+=2){const k=Math.floor((pts[i]-x0)/CELL)+','+Math.floor((pts[i+1]-y0)/CELL);let a=cells.get(k);if(!a)cells.set(k,a=[]);a.push(pts[i],pts[i+1])}
   for(const[k,a]of cells){const[ci,cj]=k.split(',').map(Number),ox=x0+(ci+.5)*CELL,oz=y0+(cj+.5)*CELL,c=a.length/2,geo=grassG.clone();geo.boundingSphere=new T.Sphere(new T.Vector3(0,6,0),CELL*.76);const m=new T.InstancedMesh(geo,grassM,c);
     for(let i=0;i<c;i++){const f=fl.length&&Math.random()<.025,sc=f?rnd(.5,.75):rnd(.6,1.1);_q.setFromAxisAngle(_Y,Math.random()*TAU);_m4.compose(_v.set(a[i*2]-ox,0,a[i*2+1]-oz),_q,_s.set(sc,f?sc*1.5:sc*rnd(.8,1.4),sc));m.setMatrixAt(i,_m4);
-      cl.set(f?fl[(Math.random()*fl.length)|0]:G0[0][(Math.random()*3)|0]);if(!f)cl.multiplyScalar(rnd(.6,.88));m.setColorAt(i,cl)}
+      {const bt=blend&&!f?blend.pal(a[i*2],a[i*2+1]):null,P0=bt?(GRASS[bt]||G0):G0;cl.set(f?fl[(Math.random()*fl.length)|0]:P0[0][(Math.random()*3)|0])}if(!f)cl.multiplyScalar(rnd(.6,.88));m.setColorAt(i,cl)}
     m.position.set(ox,0,oz);m.receiveShadow=true;m.instanceMatrix.needsUpdate=true;grp.add(m);(disp||S.disp).push({dispose(){m.dispose();geo.dispose()}})}}
 /* ---------- afterimages: the hunter's pose, baked into one translucent silhouette ---------- */
 const GH={list:[],ni:new Map(),t:0,streaks:[]};
@@ -3354,6 +3359,41 @@ function musicTick(){if(!AC||AC.state!=='running')return;const on=MUSIC&&(G.stat
     MU.next+=b*(fight?1:(1+((MU.step%3)===0)))}}
 function musicLabel(){return'음악 · Music: '+(MUSIC?'On':'Off')}
 function roadPebbles(g,roads,rnd_){for(const r of roads){const p=r.pts;for(let i=0;i<p.length-1;i++){const ax=p[i][0],ay=p[i][1],bx=p[i+1][0],by=p[i+1][1],L=Math.hypot(bx-ax,by-ay),nx=-(by-ay)/L,ny=(bx-ax)/L;for(let k=0;k<L/9;k++){const t=rnd_(),o=(rnd_()-.5)*r.w*.95,x=ax+(bx-ax)*t+nx*o,y=ay+(by-ay)*t+ny*o,rr=1.2+rnd_()*2.6;g.fillStyle='rgba(20,16,12,.28)';g.beginPath();g.ellipse(x+.6,y+.9,rr,rr*.7,0,0,TAU);g.fill();g.fillStyle=k%3?'rgba(175,165,148,.55)':'rgba(120,110,96,.55)';g.beginPath();g.ellipse(x,y,rr,rr*.7,t*6,0,TAU);g.fill()}}}}
+/* ---------- interact: people, notes, shrines and quest conversations wait for a key press (G / Enter / the 말 button) ---------- */
+let iaNow=false;
+function iaGate(x,y,label){const d=Math.hypot(P.x-x,P.y-y);if(!G.iaP||d<G.iaP.d)G.iaP={x,y,label,d};return iaNow}
+function iaHUD(){const b=$('bI');const q=G.state==='play'&&G.mode==='story'?G.iaP:null;if(b)b.style.display=touchMode&&q?'flex':'none';if(!q)return;
+  const[sx,sy]=proj(q.x,86,q.y),key=touchMode?'':'G',lab=q.label;ctx.font='700 13px "Gowun Batang",Georgia,serif';const tw=ctx.measureText(lab).width,kw=key?22:0,w=tw+kw+18,x=sx-w/2,y=sy-26+Math.sin(G.time*3)*2;
+  ctx.fillStyle='rgba(10,8,12,.78)';ctx.fillRect(x,y,w,24);ctx.strokeStyle='rgba(201,163,90,.85)';ctx.lineWidth=1;ctx.strokeRect(x+.5,y+.5,w-1,23);
+  if(key){ctx.fillStyle='#f1dca0';ctx.fillRect(x+6,y+4,16,16);ctx.fillStyle='#14100c';ctx.textAlign='center';ctx.font='700 11px "Gowun Batang",Georgia,serif';ctx.fillText(key,x+14,y+16)}
+  ctx.textAlign='left';ctx.font='700 13px "Gowun Batang",Georgia,serif';ctx.fillStyle='#f6ead2';ctx.fillText(lab,x+9+kw,y+17)}
+/* ---------- open world: soft borders between themes ---------- */
+// ground: each edge that meets another theme fades toward the neighbour's colours, so both sides meet at the same mix
+function owSeam(g,d){const B=520,nb=[[1,0],[-1,0],[0,1],[0,-1]],T1=THEMES[d.theme];
+  for(const[dx,dy]of nb){const n=descOf(d.cx+dx,d.cy+dy);if(n.theme===d.theme)continue;const T2=THEMES[n.theme],mid=new T.Color(T1.base).lerp(new T.Color(T2.base),.5),m='rgba('+[mid.r,mid.g,mid.b].map(v=>Math.round(v*255)).join(',');
+    const ex=dx>0?d.x0+CS:d.x0,ey=dy>0?d.y0+CS:d.y0,horiz=dx!==0,gr=horiz?g.createLinearGradient(ex,0,ex-dx*B,0):g.createLinearGradient(0,ey,0,ey-dy*B);
+    // both chunks paint the same average colour at full strength on the seam, so the two sides match exactly there
+    gr.addColorStop(0,m+',1)');gr.addColorStop(.35,m+',.6)');gr.addColorStop(1,m+',0)');g.fillStyle=gr;
+    if(horiz)g.fillRect(dx>0?ex-B:ex,d.y0,B,CS);else g.fillRect(d.x0,dy>0?ey-B:ey,CS,B);
+    // soft speckles of both grounds across the band
+    for(let i=0;i<420;i++){const t=Math.pow(srand(),1.3),along=srand()*CS,x=horiz?ex-dx*t*B:d.x0+along,y=horiz?d.y0+along:ey-dy*t*B,r=6+srand()*22,bl=(srand()<.5?T2:T1).blot,c=bl[(srand()*bl.length)|0];
+      const rg=g.createRadialGradient(x,y,0,x,y,r);rg.addColorStop(0,c);rg.addColorStop(1,'rgba(0,0,0,0)');g.globalAlpha=.35*(1-t*.7);g.fillStyle=rg;g.fillRect(x-r,y-r,r*2,r*2)}
+    g.globalAlpha=1}
+  // corners where the diagonal neighbour differs too
+  for(const[dx,dy]of[[1,1],[1,-1],[-1,1],[-1,-1]]){const n=descOf(d.cx+dx,d.cy+dy),nx=descOf(d.cx+dx,d.cy),ny=descOf(d.cx,d.cy+dy);if(n.theme===d.theme||nx.theme!==d.theme||ny.theme!==d.theme)continue;
+    const T2=THEMES[n.theme],mid=new T.Color(T1.base).lerp(new T.Color(T2.base),.25),m='rgba('+[mid.r,mid.g,mid.b].map(v=>Math.round(v*255)).join(','),cx=dx>0?d.x0+CS:d.x0,cy=dy>0?d.y0+CS:d.y0,rg=g.createRadialGradient(cx,cy,0,cx,cy,B);
+    rg.addColorStop(0,m+',1)');rg.addColorStop(1,m+',0)');g.fillStyle=rg;g.fillRect(cx-B,cy-B,B*2,B*2)}}
+// grass near a seam borrows the neighbour's palette
+function owGrassBlend(d){const gm=t=>t==='snow'?.12:t==='ember'?.45:1,me=gm(d.theme),nb=[];for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const n=descOf(d.cx+dx,d.cy+dy);if(n.theme!==d.theme)nb.push([dx,dy,n.theme,gm(n.theme)])}if(!nb.length)return null;
+  const edge=(x,y,dx,dy)=>dx>0?d.x0+CS-x:dx<0?x-d.x0:dy>0?d.y0+CS-y:y-d.y0,B=520;
+  return{mul:Math.max(me,...nb.map(q=>q[3])),pal:(x,y)=>{for(const[dx,dy,th]of nb){const e=edge(x,y,dx,dy);if(e<B&&Math.random()<.5*(1-e/B))return th}return null},
+    dens:(x,y)=>{let v=me;for(const[dx,dy,,m]of nb){const e=edge(x,y,dx,dy);if(e<B){const k=1-e/B;v=v+((me+m)/2-v)*k}}return v}}}
+// lighting eases toward the current theme instead of jumping
+const SMIX={hb:null,hi:0,mi:0,moon:null,fog:null,lamp:null,cur:-1};
+function stageMix(){const s=STAGES[STG.cur];if(!SMIX.hb||!S.open){SMIX.hb=s.hb.slice();SMIX.hi=s.hi;SMIX.mi=s.mi;SMIX.moon=new T.Color(s.moon);SMIX.fog=new T.Color(s.fog);SMIX.lamp=new T.Color(s.lamp);if(!S.open)return s}
+  const k=1-Math.exp(-Math.max(rfd,1/240)*1.6);for(let i=0;i<3;i++)SMIX.hb[i]+=(s.hb[i]-SMIX.hb[i])*k;SMIX.hi+=(s.hi-SMIX.hi)*k;SMIX.mi+=(s.mi-SMIX.mi)*k;
+  SMIX.moon.lerp(_smC.setHex(s.moon),k);SMIX.fog.lerp(_smC.setHex(s.fog),k);SMIX.lamp.lerp(_smC.setHex(s.lamp),k);moon.color.copy(SMIX.moon);scene.fog.color.copy(SMIX.fog);renderer.setClearColor(SMIX.fog);for(const L of STG.lamps)L.color.copy(SMIX.lamp);return SMIX}
+const _smC=T?new T.Color():null;
 /* ---------- characters: articulated rigs ---------- */
 let AT=0,adt=0,lastR=performance.now();
 const GC={};function gq(k,f){return GC[k]||(GC[k]=f())}
@@ -3431,12 +3471,20 @@ function applyPose(R,Q,k){if(adt<1e-5)return;if(Q.spine&&!Q.noStab){const h=Q.he
     for(let i=0;i<n;i++){v[0]+=(w2*(t[0]-r.x)-dp*v[0])*h;r.x+=v[0]*h;v[1]+=(w2*(t[1]-r.y)-dp*v[1])*h;r.y+=v[1]*h;v[2]+=(w2*(t[2]-r.z)-dp*v[2])*h;r.z+=v[2]*h}}
   const y=R.hipY+(Q.dy||0)*R.s,hp=R.hips.position;for(let i=0;i<n;i++){V.hy+=(w2*(y-hp.y)-dp*V.hy)*h;hp.y+=V.hy*h}}
 function squash(u,imp){if(imp)u.sqv=(u.sqv||0)+imp;u.sq=u.sq||0;u.sqv=u.sqv||0;if(adt<1e-5)return;const h=adt/3;for(let i=0;i<3;i++){u.sqv+=(-900*u.sq-24*u.sqv)*h;u.sq+=u.sqv*h}u.sq=clamp(u.sq,-.3,.4);const q=u.sq;const bs=u.bs||MS;u.b.scale.set(bs*(1+q*.6),bs*(1-q),bs*(1+q*.6))}
-function walk(Q,ph,a){const s=Math.sin(ph),c=Math.cos(ph),f=Math.cos(WD),sd=Math.sin(WD),sw=s*.68*a;
-  Q.thL=[-sw*sd,0,sw*f];Q.thR=[sw*sd,0,-sw*f];Q.knL=[0,0,-Math.max(0,c)*1.15*a-.06];Q.knR=[0,0,-Math.max(0,-c)*1.15*a-.06];Q.ftL=[0,0,Math.max(0,-c)*.55*a];Q.ftR=[0,0,Math.max(0,c)*.55*a];
-  Q.dy=(Q.dy||0)-Math.abs(s)*.7*a+.3*a;Q.spine=[sd*.14*a,s*.14*a,-.13*a*f];Q.skirt=[-sd*.16*a,0,-.16*a*f];Q.hips=[c*.05*a,0,0];
-  Q.shL=[.15,0,-sw*.8*f];Q.elL=[0,0,.35+.25*a];Q.shR=[-.15,0,sw*.8*f];Q.elR=[0,0,.35+.25*a]}
+// gait: a walk (inverted-pendulum bob, loose arms) blending into a run (flight-phase bob, knee drive, pumping arms, lean)
+// ph is the cycle phase (two steps per turn), a the speed fraction; WD is the angle between travel and facing (strafing)
+function walk(Q,ph,a){a=clamp(a,0,1.15);const s=Math.sin(ph),c=Math.cos(ph),f=Math.cos(WD),sd=Math.sin(WD),run=clamp((a-.5)/.4,0,1),ar=Math.abs(s),ga=clamp(a*2.2,0,1);
+  const amp=(.46+.3*run)*ga,leg=(x,cx)=>{const th=amp*(x+.22*run*Math.max(0,x)),kn=-(Math.pow(Math.max(0,cx),1.3)*(.75+.85*run)+.1*Math.max(0,-cx)*(1-run)+.05)*ga-.05,ft=(Math.max(0,-cx)*(.35+.25*run)+.12*Math.max(0,x)*(1-run))*ga;return[th,kn,ft]};
+  const[tL,kL,fL]=leg(s,c),[tR,kR,fR]=leg(-s,-c);
+  Q.thL=[-tL*sd,0,tL*f];Q.thR=[-tR*sd,0,tR*f];Q.knL=[0,0,kL];Q.knR=[0,0,kR];Q.ftL=[0,0,fL];Q.ftR=[0,0,fR];
+  const bobW=-ar*.55,bobR=-(1-ar)*.75-.35;Q.dy=(Q.dy||0)+(bobW+(bobR-bobW)*run)*a+.25*a;
+  Q.hips=[c*(.07-.03*run)*a,s*(.16-.04*run)*a,0];
+  Q.spine=[sd*.14*a-c*.03*a,-s*(.2+.06*run)*a,-(.08+.24*run)*a*f];Q.head=[c*.02*a,s*.12*a,(.04+.14*run)*a*f];
+  Q.skirt=[-sd*.16*a,0,-(.12+.1*run)*a*f+Math.cos(ph*2)*.03*a];
+  const arm=s*(.5+.4*run)*ga;Q.shL=[.15+.08*run*a,0,-arm*f];Q.shR=[-.15-.08*run*a,0,arm*f];
+  Q.elL=[0,0,.3+(.25+1.1*run)*a+.25*a*Math.max(0,-s)];Q.elR=[0,0,.3+(.25+1.1*run)*a+.25*a*Math.max(0,s)]}
 function lunge(Q,a){Q.thL=[.1,0,.55*a];Q.knL=[0,0,-.55*a];Q.thR=[-.1,0,-.6*a];Q.knR=[0,0,-.25*a];Q.skirt=[0,0,.06*a]}
-function motion(u,x,y,rate){const dd=Math.min(40,Math.hypot(x-u.lx,y-u.ly));if(dd>.05)u.mdir=Math.atan2(y-u.ly,x-u.lx);u.lx=x;u.ly=y;if(adt>1e-5)u.sp+=(dd/adt-u.sp)*Math.min(1,adt*10);u.ph+=dd*rate;return u.sp}
+function motion(u,x,y,rate){const dd=Math.min(40,Math.hypot(x-u.lx,y-u.ly));if(dd>.05)u.mdir=Math.atan2(y-u.ly,x-u.lx);u.lx=x;u.ly=y;if(adt>1e-5)u.sp+=(dd/adt-u.sp)*Math.min(1,adt*10);u.ph+=dd*(TAU/(38+.13*Math.min(u.sp,340)))*(rate/.034);return u.sp}
 
 function buildPlayer(){OUTL=true;const g=new T.Group(),b=new T.Group(),mats=[],M=MF(mats);g.add(b);b.scale.setScalar(MS);const rl=J(b,0,9,0),inner=J(rl,0,-9,0);
   const R=humanoid(M,{pants:0xe8e2d2,wrap:0xd3c9b2,shoe:0x141318,hem:4.6,hemR:6.4,coat:0xe2dccb,top:0x1f2b45,sleeve:0xe2dccb,cuff:2.5,skin:0xe8c4a0,hair:0x0d0c10,collar:0xf8f4ea,goreum:0xa8192a,belt:0xa8192a});inner.add(R.root);
@@ -3743,7 +3791,7 @@ function drawHUD(){const p=P,x=14,y=14,bw=Math.min(W*.46,170*p.maxHp/100),sw=Mat
   if(touchMode&&!inp.joy&&G.state==='play'){const jx=LS?110:92,jy=H-(LS?96:112);ring(jx,jy,48,'#c9a35a',2,.18);ctx.globalAlpha=.14;circ(jx,jy,20,'#c9a35a');ctx.globalAlpha=1}
   if(inp.joy){const j=inp.joy;ring(j.ox,j.oy,48,'#c9a35a',2,.4);ctx.globalAlpha=.5;circ(j.ox+inp.jx*48,j.oy+inp.jy*48,20,'#c9a35a');ctx.globalAlpha=1}
   if(touchMode)$('bR').classList.toggle('rdy',p.blood>=p.artCost);
-  artsHUD();comboHUD();kindHUD();moonHUD();arts2HUD();pracHUD();evHUD();
+  artsHUD();comboHUD();kindHUD();moonHUD();arts2HUD();pracHUD();evHUD();iaHUD();
   if(G.mode==='story')storyHUD();
 }
 function render(){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);if(!renderer)return;stamp++;
@@ -3754,7 +3802,7 @@ function render(){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);if(!r
   {const cd=camDist*(1-.13*Math.min(1,G.zoom))*(G.camK||1);camera.position.set(cam.x+sx,Math.sin(PITCH)*cd,cam.y+Math.cos(PITCH)*cd+sz)}camera.lookAt(cam.x+sx,8,cam.y+sz-10);camera.updateMatrixWorld();
   moon.position.set(cam.x-330,640,cam.y+210);moon.target.position.set(cam.x,0,cam.y);
   V.set(inp.sx/W*2-1,-(inp.sy/H)*2+1,.5).unproject(camera).sub(camera.position);if(V.y<-1e-6){const k=-(camera.position.y-14)/V.y;inp.wx=camera.position.x+V.x*k;inp.wy=camera.position.z+V.z*k}
-  slowK+=((G.slow>0?1:0)-slowK)*(1-Math.pow(.8,Math.max(rfd,1/240)*60));{const s=STAGES[STG.cur],h=s.hb;hemi.color.setRGB(h[0]+(1-h[0])*slowK,h[1]*(1-.72*slowK),h[2]*(1-.66*slowK));hemi.intensity=s.hi*.84+.35*slowK;moon.intensity=s.mi*1.1*(1-.5*slowK);
+  slowK+=((G.slow>0?1:0)-slowK)*(1-Math.pow(.8,Math.max(rfd,1/240)*60));{const s=stageMix(),h=s.hb;hemi.color.setRGB(h[0]+(1-h[0])*slowK,h[1]*(1-.72*slowK),h[2]*(1-.66*slowK));hemi.intensity=s.hi*.84+.35*slowK;moon.intensity=s.mi*1.1*(1-.5*slowK);
     if(wx.visible){const a=wx.geometry.attributes.position.array,dn=s.wx===1||!!s.wxd;for(let i=0;i<a.length;i+=3){a[i+1]+=(dn?-60:35)*rfd;a[i]+=Math.sin(AT+i)*8*rfd;if(a[i+1]<0)a[i+1]=300;else if(a[i+1]>300)a[i+1]=0}wx.geometry.attributes.position.needsUpdate=true;wx.position.set(cam.x,0,cam.y)}}
   if(P){updPlayerM();weaponLift();ghostTick(adt);ghostRender();
     syncEnemies();fxUpdate();
@@ -3798,7 +3846,7 @@ $('owB').addEventListener('click',()=>{audioOn();if(owHasSave()){$('owCont').hid
 $('owCont').addEventListener('click',()=>{audioOn();owStart(false)});$('owNew').addEventListener('click',()=>{audioOn();show('owm',false);pickElem(k=>owStart(true,k))});$('owBack').addEventListener('click',()=>{show('owm',false);show('menu',true)});
 $('pGuide').addEventListener('click',()=>{guide=guide==='full'?'light':'full';try{localStorage.setItem('hyeolwol_guide',guide)}catch(e){}$('pstats').innerHTML=storyPauseText()});
 $('pstats').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b||!S.open)return;OW.track=b.dataset.q;$('pstats').innerHTML=storyPauseText()});
-$('talk').addEventListener('pointerdown',e=>{e.preventDefault();audioOn();advTalk()});
+$('talk').addEventListener('pointerdown',e=>{e.preventDefault();audioOn();advTalk()});$('bI').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audioOn();inp.pI=true});
 $('resume').addEventListener('click',()=>togglePause());
 window.__hw={musicTick,get AC(){return AC},crestStamp,MAINQ,addQuest,qStage,act2Start,FORMS,curArts,FX,get spikes(){return spikes},POST,slashTex,get pm(){return pm},G,OW,ET,RELICS,get pools(){return pools},WPN,setWeapon,sbxReset,get walls(){return walls},get clouds(){return clouds},A,ARTS,get props(){return props},get debris(){return debris},get scars(){return scars},get twisters(){return twisters},sbxStart,sbxAct,sbxGo,owStart,owSave,descOf,chunkOf,at,pickChoice,get P(){return P},get enemies(){return enemies},inp,keys,S,startChapter,CHAPTERS,get renderer(){return renderer},dbg:{blocked,inWater},tick(dt){if(G.state==='play')update(dt);else if(G.state==='talk')talkTick(dt);render()},advTalk};
 if(!initGL()){$('start').disabled=true;$('best').textContent='WebGL is not available in this browser, so the 3D view cannot start.'}

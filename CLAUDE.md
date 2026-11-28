@@ -167,6 +167,13 @@ Fonts come from Google Fonts (Gowun Batang, Nanum Brush Script) with serif fallb
 - Desktop (not `coarse`): open-world chunk ground 1024 px (512 on touch), arena floor up to 4096 px, chapter ground 4096 px, building material textures in `storyMats` painted at 2× through its `tex` helper, prop textures 128 px, shadow map up to 4096 px, and every canvas texture uses the GPU's maximum anisotropy. Touch devices keep the lighter sizes.
 - Roads: worn ruts and a lighter crown in both chapter and open-world ground, plus `roadPebbles`.
 
+## Gait and interaction
+
+- `walk(Q,ph,a)` blends a walk (inverted-pendulum bob, loose arms) into a run (flight bob, knee drive, pumping arms, forward lean) by speed, with pelvis and shoulder counter-twist and push-off. `motion` advances the cycle by distance over a stride of 38 + 0.13 × speed units (scaled by the caller's rate), so feet stay close to planted. Measured planted-foot slide: walk 18, jog 26, run 50 units/s.
+- Interaction: in story mode, people (`npcCheck`), notes and memories (`loreCheck`), shrines, and quest `talk` stages with a radius of 160 or less wait for a press. `iaGate(x,y,label)` registers the nearest prompt in `G.iaP` and returns whether the press (`inp.pI`, from G, Enter or the touch button `#bI`) happened this frame; `iaHUD` draws the prompt and shows the touch button. Larger-radius talk stages (scene beats after fights) still play on their own.
+- Open-world theme borders: `owSeam` paints, in both chunks, the average of the two ground colours at full strength on the seam fading inward over 520 units, plus soft speckles of both grounds (and corner patches). `owGrassBlend` gives `addGrass` a palette mix and a density ramp across the same band. `stageMix` eases sky, moon, fog, background and lamp colours toward the current theme (open world only).
+- Testing animation from scripts needs a fake clock (`performance.now`), because animation time comes from real frame time, not `__hw.tick`.
+
 ## Sandbox notes
 
 - The sandbox panel is tabbed (`sbxTab`: map, foe, rule, gear, rel; `tab:` actions in `sbxAct`). Only `.spage` scrolls, and only on short screens.

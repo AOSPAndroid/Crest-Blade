@@ -223,6 +223,7 @@ When you ship a change, bump `CACHE` in `sw.js` so installed copies update.
 | Full map (story, open world) | M / click minimap | tap minimap |
 | Dialogue choice | 1–9 / click | tap |
 | Quest journal, guidance | Esc (pause menu) | II |
+| Talk, read, pray (interact) | G / Enter | 말 |
 | Advance dialogue | Space / Enter / click | tap |
 
 ## Files
