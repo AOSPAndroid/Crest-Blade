@@ -153,6 +153,15 @@ Fonts come from Google Fonts (Gowun Batang, Nanum Brush Script) with serif fallb
 - Wind Grand Art: an instant gust on release (cone in front, damage and launch) plus the tornado.
 - Frame rate: `frame` is uncapped by default (follows the display); `FPSCAP` (pause menu, `hyeolwol_fpscap`) caps at 60 or 30. Camera follow and slow-motion tint are time-based, so they look the same at any refresh rate.
 
+## Act II, new foes, balance, sound
+
+- Act II (잔월 · The Waning Moon) starts six seconds after the Act I ending (`act2Start`, also for saves that already ended Act I): `m6` at the Temple of Bells, then `m7a` Fox Hollow (8,-3), `m7b` the Drowned Ferry (-3,7), `m7c` the Iron Prison (6,6) in any order (`m7Check`), then `m8` the Blood Spring (0,-9) and `owEnding2`. The four places are `FIXED` sites of kind `keep` with their own `FIXED_BUILD`. Flags: `trust_abbess`/`doubt_abbess`, `fox_spared`/`fox_slain`, `fox_truth`, `haerang_bell` (skips the binding fight), `prison_freed`, `m2_end`. New speakers: `abbess`, `fox`, `haesol`, `warden`, `spring`.
+- New foe kinds (rules in `kindTick2`, `kindDeath2`, `kindHUD2`): `bloat` (poison burst on death), `drummer` (nearby foes move 30% faster via `e.drumB`), `lancer` (wind-ups are always unblockable), `mirror` (splits into two `mirrorling` at half health), `gumiho` (blinks behind the player), `jailer` (telegraphed chain that pulls the player unless they dodge; `P.pullT`). `newKinds(pool,tier)` adds them to the arena and open-world pools.
+- Balance: `setTier` health 1.3 + 0.08 per tier, damage 1.2 + 0.04 per tier, at most 10 foes on the field. Open-world mastery (`OW.mast`, saved): each fight, pack, roadside cache or lantern trail adds 1.5% damage and 1.5 max health, up to 40 (`applyMast`, `mastGain`).
+- Named fight-wave foes show `e.nm` in their label instead of the kind name.
+- Sound: `aout()` is a bus with a generated convolution reverb into the compressor. `hitSnd`, `clankSnd` (armoured foes), `clang` (parry), `deathSnd`, `dodgeSnd`. Music: `musicTick` (from `frame`) schedules plucked pentatonic notes over a drone and adds a janggu pattern in fights and boss fights; `MUSIC` (pause menu, `hyeolwol_music`).
+- The scroll wheel cycles the secret arts (`wheel` listener on the canvas).
+
 ## Sandbox notes
 
 - The sandbox panel is tabbed (`sbxTab`: map, foe, rule, gear, rel; `tab:` actions in `sbxAct`). Only `.spage` scrolls, and only on short screens.

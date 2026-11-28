@@ -145,6 +145,18 @@ highlights, the corners fall away, and a trace of grain is added. Characters and
 shimmers, the ground has pebbles and worn roads, and fireflies drift at night. Outdoor maps are covered in swaying grass with a
 few flowers, tinted by season. The pause menu has a switch for the glow and grading if a device struggles.
 
+## Act II · 잔월 · The Waning Moon
+
+After the Blood King falls, the nests keep spreading. The Abbess of the Bells sends you after three keepers of the
+Blood Spring: the Nine-tailed Fox of Fox Hollow, the Drowned Ferryman, and the Warden of the Iron Prison. Spare or
+kill the Fox, carry a drowned shaman's bell, free the prisoners, and find out what the Circle of Bells has been
+feeding. The road north ends at the Blood Spring itself.
+
+Six new foes join the fight: the Bloated Corpse bursts into poison, the War Drummer speeds up everything near it,
+the Lancer only throws unblockable thrusts, the Mirror Wraith splits in two, the Nine-tailed Fox blinks behind you,
+and the Chain Jailer drags you in unless you dodge. Every fight won in the open world adds a little mastery: more
+damage and more health, up to forty steps.
+
 ## On the road
 
 The hunter can swim: rivers and ponds are slower, with no attacks or arts, and the dead cannot follow you in.
