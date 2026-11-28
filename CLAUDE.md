@@ -162,6 +162,11 @@ Fonts come from Google Fonts (Gowun Batang, Nanum Brush Script) with serif fallb
 - Sound: `aout()` is a bus with a generated convolution reverb into the compressor. `hitSnd`, `clankSnd` (armoured foes), `clang` (parry), `deathSnd`, `dodgeSnd`. Music: `musicTick` (from `frame`) schedules plucked pentatonic notes over a drone and adds a janggu pattern in fights and boss fights; `MUSIC` (pause menu, `hyeolwol_music`).
 - The scroll wheel cycles the secret arts (`wheel` listener on the canvas).
 
+## Resolution
+
+- Desktop (not `coarse`): open-world chunk ground 1024 px (512 on touch), arena floor up to 4096 px, chapter ground 4096 px, building material textures in `storyMats` painted at 2× through its `tex` helper, prop textures 128 px, shadow map up to 4096 px, and every canvas texture uses the GPU's maximum anisotropy. Touch devices keep the lighter sizes.
+- Roads: worn ruts and a lighter crown in both chapter and open-world ground, plus `roadPebbles`.
+
 ## Sandbox notes
 
 - The sandbox panel is tabbed (`sbxTab`: map, foe, rule, gear, rel; `tab:` actions in `sbxAct`). Only `.spage` scrolls, and only on short screens.
