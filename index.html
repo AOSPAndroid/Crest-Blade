@@ -326,6 +326,7 @@ button.ghost:focus-visible{outline:2px solid var(--red);outline-offset:3px}
     <b>자리 Placement</b><span>Where you stand matters. A cut that lands on a foe's back does 40% more, breaks guards and stops even a committed blow: sidestep or roll past an attack and strike from behind. Knock a foe into a wall, a barrier or another foe to hurt both (a hard throw into a wall dazes it). One cut through three or more foes pays extra blood, so herd them before the sweep.</span>
     <b>광 · 암 Light and Darkness</b><span>Two elements are never offered on a card; in Endless they are earned. <i>Light</i>: clear a boss room taking two hits or fewer. Its cuts dazzle (the third blinds a foe so its blows miss), a parry bursts into light, and its Grand Art is a beam. <i>Darkness</i>: after the second room of each night a Cursed Room card appears. Take it and you lose half your health, the next room is far deadlier and nothing heals you there; walk out and Darkness is yours. Its cuts drain health and blood, shaded foes that die rise once to cut another, and its Grand Art is a pool of ink that drags foes in. Both sit outside the three-element limit, and earning one again raises its level. Endless rooms now give one talisman from three; only a boss offers an element.</span>
     <b>역할 Foe roles</b><span>Some foes change what the rest can do, so choose who dies first. The <i>Shield-bearer</i> (blue arc) covers every foe behind him: cuts from his front do a quarter damage to them. He turns slowly, so go round him, or use a heavy, critical or back cut. The <i>Mender</i> hides behind others and heals the most wounded (green thread): hit it to break the mending. The <i>Caller</i> raises two dead at a time until it is cut down; a hit breaks the summoning. The <i>Volley Archer</i> marks the ground where you stand (purple ring): keep moving.</span>
+    <b>헛손질 Whiff</b><span>A swing that cuts nothing while a foe is near leaves you open: the recovery is about 40% longer (60% for finishers and thrusts), you cannot dodge, parry or chain out of its first half, and your combo route is lost. Foes close by take the opening and strike sooner, and a duel rival steps straight in to punish, faster at higher difficulty. A rival that rolls out of your cut makes it a whiff. Swing when you will connect.</span>
     <b>환위 Trade places</b><span>E (or click its slot, right of the art bar), 15 blood, rests 6 seconds: swap places with the foe under the cursor, or the one you face, up to 560 units away. It lands where you stood with its back to you, dazed for a moment, and shots already flying at your old spot strike it instead. Use it to get behind a shield-bearer, reach a mender, or step out of a ring of foes.</span>
     <b>처형 Execute</b><span>Attack a dazed foe (stars) to finish it and heal.</span>
     <b>혈 Blood Art</b><span>Shift, 50 blood: invulnerable dash-slash.</span>
@@ -675,7 +676,7 @@ function updPlayer(dt){const p=P;comboTick(dt);
     style('art',7);p.artFx=false;slashes.push({x:p.x,y:p.y,ang:aim,heavy:true,range:330,wide:34,t:0,life:.5,el:p.cur,crit:true});callout('혈월참',p.cur?ELEM[p.cur].col:'#ff5a70');p.blood-=p.artCost;p.state='art';p.t=0;p.facing=aim;p.artHit=new Set();crestStamp('blood',p.x,p.y,90,1.1);blades.push({kind:'moon',x:p.x+Math.cos(aim)*150,y:p.y+Math.sin(aim)*150,L:230,t:0,life:.95});scar({kind:'gash',x:p.x,y:p.y,a:aim,len:320,r:4,life:6});p.iframes=.6;heal(4);G.shake=8;sfx(200,.35,'sawtooth',.08,600);return true};
   const startAttack=(kind,lvl)=>{p.bufA=0;
     if(kind!=='heavy'){const ex=execTarget();if(ex){startExec(ex);return}}
-    p.state='attack';p.t=0;p.hitDone=false;p.facing=aim;
+    p.state='attack';p.t=0;p.hitDone=false;p.facing=aim;p.whiff=false;p.atkHit=false;p.wChk=false;
     if(kind==='heavy'){p.seq='';const full=lvl>=1,pre=full&&p.chargeT<=.94;p.atk={id:'thrust',sty:pre?10:6,w:.06,a:.12,r:.36,dmg:(30+38*lvl)*(pre?1.5:1),arc:.85,range:full?140:124,lunge:full?240:210,heavy:true,full,precise:pre};
       if(pre){text(p.x,p.y-40,'정확 · PRECISE','#ffffff',true);G.zoom=Math.max(G.zoom,.6);sfx(1400,.15,'triangle',.07,-600)}}
     else if((kind==='dash'||kind==='light')&&(p.rt=comboStep(kind))){p.atk=p.rt}
@@ -701,11 +702,13 @@ function updPlayer(dt){const p=P;comboTick(dt);
   case'attack':{const a=p.atk,tt=p.t;
     if(tt<a.w&&tryDodge())break;
     if(tt<a.w+a.a){let v=a.lunge/(a.w+a.a)*p.atkSpd;const n=nearest(a.heavy?20:30);if(n)v=0;p.vx=Math.cos(p.facing)*v;p.vy=Math.sin(p.facing)*v}else{p.vx=p.vy=0}
-    {const hn=a.multi||1;while(p.hitN<hn&&tt>=a.w+p.hitN*a.a/hn){p.hitN++;doHit(a);if(a.fx&&p.hitN===1)a.fx(p)}}
-    if(tt>=a.w+a.a){if(a.next&&tt>=a.w+a.a+a.r*.3){p.atk=a.next;p.t=0;p.hitN=0;p.facing=aim;break}if(tryCounter()||tryDodge()||tryParry()||tryArt())break;
-      if(a.step>=2&&a.step<=4&&inp.hA&&p.holdT>=.2&&tt>=a.w+a.a+a.r*.45){startAttack(a.step===2?'launch':a.step===3?'whirl':'gslam');p.noCharge=true;break}
-      if(p.bufA>0&&tt>=a.w+a.a+a.r*(a.fin||a.heavy?1:.45)){startAttack('light');break}
-      if(tt>=a.w+a.a+a.r){p.state='idle';p.ciT=p.ci===2?.8:.5;p.idleT=0}}
+    {const hn=a.multi||1;while(p.hitN<hn&&tt>=a.w+p.hitN*a.a/hn){p.hitN++;doHit(a);if(a.fx&&p.hitN===1)a.fx(p)}if(p.hitN>=hn&&!p.wChk&&tt>=a.w+a.a)whiffCheck(p,a)}
+    if(tt>=a.w+a.a){const wf=p.whiff,R0=wf?a.r*(a.fin||a.heavy?1.6:1.4)+.05:a.r;if(a.next&&tt>=a.w+a.a+a.r*.3){p.atk=a.next;p.t=0;p.hitN=0;p.facing=aim;p.whiff=false;p.atkHit=false;p.wChk=false;break}
+      if(wf&&tt<a.w+a.a+R0*.55){p.bufD=Math.min(p.bufD,.05);p.bufP=Math.min(p.bufP,.05);break}
+      if(tryCounter()||tryDodge()||tryParry()||tryArt())break;
+      if(!wf&&a.step>=2&&a.step<=4&&inp.hA&&p.holdT>=.2&&tt>=a.w+a.a+a.r*.45){startAttack(a.step===2?'launch':a.step===3?'whirl':'gslam');p.noCharge=true;break}
+      if(p.bufA>0&&tt>=a.w+a.a+R0*(wf||a.fin||a.heavy?1:.45)){startAttack('light');break}
+      if(tt>=a.w+a.a+R0){p.state='idle';p.ciT=p.ci===2?.8:.5;p.idleT=0}}
     break}
   case'dodge':{const DD=p.stepD?.17:.3,k=1-p.t/DD,v=(p.stepD?720:560)*(.45+.55*k);p.vx=p.dx*v;p.vy=p.dy*v;if(p.stepD)p.facing=aim;
     if(p.batForm)for(const e of enemies){if(e.spawn>0||e.dead||p.dHit.has(e))continue;if(Math.hypot(e.x-p.x,e.y-p.y)<e.r+22){p.dHit.add(e);hitEnemy(e,12*p.batForm*p.dmgMult,Math.atan2(p.dy,p.dx),{kb:60,col:'#ff5a70'});addBlood(3)}}
@@ -797,6 +800,7 @@ function doHit(a0){const wq=P.wp,a=Object.assign({},a0,{arc:Math.min(TAU,a0.arc*
     if(d<R+8&&(d<30||Math.abs(angDiff(Math.atan2(dy,dx),p.facing))<a.arc/2)){s.life=0;cut++;part(s.x,s.y,8,'#f2d24a',200,.35,2.5)}}
   if(cut){text(p.x,p.y-34,'斬','#f2d24a',true);addBlood(2*cut);style('cut',3);sfx(1700,.08,'square',.04,-900)}
   if(hit&&!a0._echo){if(nBack){addBlood(1.5*nBack);style('back',6)}if(hn>=3){addBlood(1.2*(hn-2));style('herd',5);text(p.x,p.y-54,'몰아베기 · HERDED ×'+hn,'#ffd34d')}}
+  if(hit)p.atkHit=true;
   if(hit){p.combo++;p.comboT=3;if(p.thunder&&p.combo%10===0){const o=pickTarget(p.facing,300);if(o){bolt(o.x,o.y,340,o.x,o.y,0);hitEnemy(o,30*p.thunder*p.dmgMult,0,{kb:0,interrupt:true,col:'#ffe14a'});G.shake=Math.max(G.shake,8);sfx(1500,.12,'square',.06,-1200)}}style(a.id||'c',(a.sty||3)+(airHit?3:0));addBlood(a.precise?12:a.heavy?7:a.fin?4:1.2);G.stop=Math.max(G.stop,crit?.12:a.stop!==undefined?a.stop:(a.fin||a.heavy)?.07:.035);
     G.shake=Math.max(G.shake,crit?9:a.heavy?7:3);if(crit)p.crit=0;hitSnd(crit,airHit,wq)}
   if(k&&p.el[k]>=2&&(a.fin||a.heavy)&&(hit||a.slam)&&p.hitN>=(a.multi||1))elemBurst(ox,oy)
@@ -3766,7 +3770,7 @@ function duelTick(dt){const d=G.duel,p=P;if(!d||p.hp<=0)return;
     G.banner={text:'승리 · VICTORY',sub:d.D>=10?'Another master steps forward':'Next rival: difficulty '+(d.D+1),t:0};scrDropAt(p.x+50,p.y);sfx(660,.5,'sine',.08,330)}}
 // a hit on the rival can be rolled away from or turned on its guard
 function rivalDefend(e,o){const r=e.rv,p=P;if(e.stagger>0||e.state==='dash')return false;
-  if(r.inv>0){if(!(e.evTx>G.time)){e.evTx=G.time+.4;text(e.x,e.y-e.r-30,'회피 · EVADED','#cfe2ff')}return true}
+  if(r.inv>0){P.evaded=G.time;if(!(e.evTx>G.time)){e.evTx=G.time+.4;text(e.x,e.y-e.r-30,'회피 · EVADED','#cfe2ff')}return true}
   if(r.guard>0&&e.state==='chase'&&!o.gb&&!o.crit&&!o.col&&Math.abs(angDiff(Math.atan2(p.y-e.y,p.x-e.x),e.facing))<1.4){r.guard=0;clang();text(e.x,e.y-e.r-30,'막기 · PARRIED','#9fd8ff',true);part((e.x+p.x)/2,(e.y+p.y)/2,12,'#ffe9a8',320,.35,2.5);
     G.shake=Math.max(G.shake,6);G.stop=Math.max(G.stop,.05);p.st=Math.max(0,p.st-14);p.stDelay=.7;p.combo=0;r.cd=0;return true}
   return false}
@@ -3776,6 +3780,7 @@ AI.rival=function(e,dt,d,ang){const r=e.rv,k=r.k,D=r.D,p=P,E=ELEM[r.el];r.inv=Ma
     if(r.sw<=0&&d<200&&((p.state==='attack'&&p.t<.08)||(p.state==='form'&&p.t<.12)||(p.state==='art'&&p.t<.1))){r.sw=.24;const q=Math.random(),pd=.1+.5*k,pg=.06+.3*k;
       if(q<pd){r.inv=.36;const a=ang+PI+(Math.random()<.5?1:-1)*(.9+Math.random()*.6);e.kx+=Math.cos(a)*430;e.ky+=Math.sin(a)*430;e.slamCd=.6;part(e.x,e.y,6,'#cfc8b8',160,.35,3);dodgeSnd(false);r.cd=Math.min(r.cd,.3+.4*(1-k))}
       else if(q<pd+pg&&p.state==='attack')r.guard=.42}
+    if(r.pun>0){r.pun-=dt;if(r.pun<=0&&d<360){setS(e,'wind');e.mode='dash';e.aim=ang;e.unb=false;e.dur=.2+.16*(1-k);e.chain=Math.floor(Math.random()*(1+2*k));r.cd=1;text(e.x,e.y-e.r-34,'응징 · PUNISH','#ff6a6a');sfx(330,.12,'sawtooth',.04);return}}
     r.cd-=dt;if(r.cd<=0){const q=Math.random(),far=d>215,pick=far?(q<.34?'wave':q<.64?'art':'dash'):(q<.22+.12*k?'art':'dash');setS(e,'wind');e.mode=pick;e.aim=ang;e.unb=false;
       if(pick==='dash'){e.dur=(.6-.25*k)*rnd(.85,1.35);e.chain=Math.floor(Math.random()*(1+2.6*k));sfx(330,.12,'sawtooth',.03)}
       else if(pick==='wave'){e.dur=.52-.16*k;sfx(520,.14,'triangle',.04,200)}
@@ -4025,6 +4030,10 @@ const GCUT={id:'gcut',w:0,a:.06,r:.1,dmg:6,arc:2.4,range:80,lunge:0,sty:2,kb:70}
  ROUTES.flail.push(S2('aadpa','뇌우 · THUNDERSTORM','pivot',{w:.08,a:.3,dmg:10,multi:4,arc:TAU,range:104,lunge:50,turns:3,kb:120,stop:.03},'chop',{w:.14,a:.09,r:.4,dmg:34,arc:1.8,range:104,lunge:60,kb:260,fx:p=>cmbQuake(p,90)}));
  ROUTES.sickle.push(S2('adapa','사신 · REAPER','cross',{w:.06,a:.1,dmg:20,arc:3.4,range:98,lunge:80,kb:80,fx:p=>heal(3)},'drag',{w:.06,a:.1,dmg:26,arc:2.4,range:98,lunge:130,kb:40,launch:480,rise:true,fx:p=>addBlood(5)}));
  ROUTES.mace.push(S2('adapa','붕괴 · COLLAPSE','pivot',{w:.1,a:.16,dmg:22,arc:TAU,range:102,lunge:40,turns:1,kb:160},'chop',{w:.16,a:.09,r:.44,dmg:38,arc:1.8,range:104,lunge:60,kb:300,stop:.12,fx:p=>cmbQuake(p,100)}))}
+function whiffCheck(p,a){p.wChk=true;if(a.id==='gcut')return;let miss=!p.atkHit;if(G.duel&&p.evaded>G.time-.3)miss=true;if(!miss||!nearest(240))return;
+  p.whiff=true;if(p.seq)p.seq='x';p.style=Math.max(0,p.style-8);if(!(p.wfTx>G.time)){p.wfTx=G.time+.5;text(p.x,p.y-40,'헛손질 · WHIFF','#c9d2dc')}sfx(180,.12,'triangle',.04,-80);
+  for(const e of enemies){if(e.dead||e.spawn>0||e.stagger>0||e.frozen>0)continue;const d=Math.hypot(e.x-p.x,e.y-p.y);if(e.rv){const k=e.rv.k;if(d<320&&e.state==='chase'&&!(e.rv.pun>0)&&Math.random()<.4+.6*k)e.rv.pun=.3-.2*k}
+    else if(!e.boss&&d<210&&e.state==='chase'&&e.cd>.15&&Math.random()<(e.smart?.65:.35))e.cd=.15}}
 function cmbQuake(p,R){const x=p.x+Math.cos(p.facing)*48,y=p.y+Math.sin(p.facing)*48;rings.push({x,y,r:0,fx:true,t:0,max:R,col:'#d8c8a8'});scar({kind:'crater',x,y,r:R*.35,life:10});spawnDebris(x,y,5,'#5a5046',undefined,260,5);part(x,y,12,'#8a8478',260,.5,3.5);G.shake=Math.max(G.shake,9);noise(.2,.1,240);sfx(70,.25,'sine',.09,-20)}
 function seqPush(c){const p=P;if(!p.seq||p.seq==='x')return;p.seq+=c;p.seqT=1}
 // called when an attack starts: returns the attack this press should be, or null for the ordinary chain

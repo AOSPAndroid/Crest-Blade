@@ -257,6 +257,12 @@ Fonts come from Google Fonts (Gowun Batang, Nanum Brush Script) with serif fallb
 - `routeHUD` lists the weapon's routes under the combo counter, lit as far as the chain has gone; `routeText(id)` puts them on the weapon cards. The hold branches (launch, whirlwind, great moonfall) and the charged thrust end a route.
 - The Cleave's blade is a katana (`katanaGeo`, hand-built with vertex colours; `kat:true` on the `chop` blade): it sweeps flat through 1.7 rad with three afterimages and comes to rest on the line when the cut lands.
 
+## Whiffs
+
+- `whiffCheck(p,a)` runs once per attack when its last hit has gone out (`P.wChk`): if nothing was cut (`P.atkHit`, set in `doHit`) and a foe is within 240 units, `P.whiff` is set. In a duel a cut the rival rolled out of (`P.evaded`, set in `rivalDefend`) also counts. The guard cut never whiffs, and swinging with no foe near is free.
+- A whiffed attack recovers in `a.r*1.4+.05` (1.6 for finishers and thrusts) instead of `a.r`; during the first 55% of that the dodge, parry, arts and the next attack are locked out, hold branches are off, and the combo route dies. Measured: a light cut takes 0.35 s on a hit and 0.48 s on a whiff.
+- Foes punish it: non-boss foes within 210 in `chase` have their attack timer cut to 0.15 s (65% chance for smart endless foes, 35% otherwise); the duel rival sets `rv.pun` (0.3 s at difficulty 1 down to 0.1 s at 10; chance 40% to 100%) and `AI.rival` then goes straight into a short-wind-up dash ('응징 · PUNISH'). Measured punish rate: 4 of 14 at difficulty 2, 11 of 14 at 6, 14 of 14 at 10.
+
 ## Sandbox notes
 
 - The sandbox panel is tabbed (`sbxTab`: map, foe, prac, rule, gear, scr, rel; `tab:` actions in `sbxAct`). Only `.spage` scrolls, and only on short screens.
