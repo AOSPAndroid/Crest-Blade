@@ -247,6 +247,13 @@ Fonts come from Google Fonts (Gowun Batang, Nanum Brush Script) with serif fallb
 - Earning them (endless only; `rareTrials` from `roomCleared`, `rareRoom` from `nextRoom`): Light when a boss room is cleared with `G.roomHits` of two or fewer (counted where `strikePlayer` applies damage); Darkness by taking the Cursed Room card (`G.offerExtra`, offered after room 2 of each night), which halves health, sets `G.curseNext`, then `G.curse` for the next room (health x1.45, damage x1.2, `P.noHeal` stops `heal`). Earning one again raises its level. `rareHUD` shows the trial line.
 - Endless rewards: a room offers three talismans and one pick, with no element; a boss offers four cards (one element) and two picks.
 
+## Weapon combo routes
+
+- Section `weapon combo routes (연계)`: `ROUTES[weaponId]` holds three routes per weapon, each `{seq, atk}`. `seq` is a string of tokens: `a` attack, `w` a pause of 0.2 s or more, `d` dash, `p` parry (for example `aawa`, `aadaa`, `apa`). `P.seq` is the chain so far; `seqPush('d'|'p')` is called from `tryDodge`/`tryParry`, and `comboStep(kind)` (first thing `startAttack` tries for `light` and `dash`) appends `w`/`a`, returns the finisher when a route completes, a link attack (`LINK_D`, `LINK_P`, `LINK_W`) while the chain is still a prefix of some route, or null for the ordinary five-step chain (the chain is then marked dead with `'x'` until it resets). `comboTick` lets `P.seq` lapse after one second of idling.
+- Finishers are built with `RF(name, pose, overrides)`: ordinary attack entries (`fin`, `int`, `multi`, `slam`, `launch`...) plus `pose`, drawn by `comboPose` (`flurry`, `thrust`, `chop`, `flip`, `drag`, `pivot`, `cross`), and an optional `fx(p)` run on the first hit. A parry that actually deflected a blow within 1.4 s (`P.parryOk`) makes the finisher a critical hit for 1.5 times the damage. A parry used as a route step can be cancelled into the attack after 0.16 s and does not add parry fatigue.
+- `routeHUD` lists the weapon's routes under the combo counter, lit as far as the chain has gone; `routeText(id)` puts them on the weapon cards. The hold branches (launch, whirlwind, great moonfall) and the charged thrust end a route.
+- The Cleave's blade is a katana (`katanaGeo`, hand-built with vertex colours; `kat:true` on the `chop` blade): it sweeps flat through 1.7 rad with three afterimages and comes to rest on the line when the cut lands.
+
 ## Sandbox notes
 
 - The sandbox panel is tabbed (`sbxTab`: map, foe, prac, rule, gear, scr, rel; `tab:` actions in `sbxAct`). Only `.spage` scrolls, and only on short screens.
