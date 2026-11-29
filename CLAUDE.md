@@ -128,6 +128,7 @@ Fonts come from Google Fonts (Gowun Batang, Nanum Brush Script) with serif fallb
 ## Parry and dodge timing
 
 - Windows: parry 0.22 s from the press (`parryWin`), shrinking to at most 72% after repeated whiffs (`parryFat`); a whiffed parry locks for 0.32 s. Perfect dodge 0.21 s (`perfWin`), dodge i-frames 0.3 s.
+- The parry does not root the hunter: movement continues at 72 units/s (about 30% of walking speed), with the legs walking under the guard pose.
 - `parryFace` turns a parry toward the foe about to strike (a wind-up, a lunge or a shot heading in), not the cursor, and `strikePlayer` accepts a parry within 2.3 rad of facing.
 - Grace beat: a blow that lands while the player is idle, attacking or charging is held for 0.07 s (`p.grace`); `graceTick` (after `updPlayer`) resolves it once the player is in parry or dodge, or when the beat runs out. `p.graceOff` stops the held blow from being held again. Unblockable blows still only respect dodges.
 - Cue: an enemy's ring turns white and thicker for the last 0.22 s of its wind-up, and foes within 330 units chime once (lower note for purple, dodge-only blows).
