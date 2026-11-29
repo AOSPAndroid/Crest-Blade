@@ -236,7 +236,7 @@ Fonts come from Google Fonts (Gowun Batang, Nanum Brush Script) with serif fallb
 
 ## Trade places
 
-- Section `trade places (환위)`: `tradeCast` (Z through `inp.pZ`, or a click on its dock slot via `tradeHit`) swaps the hunter with `tradeTarget()` (the foe within 130 units of the cursor, else `pickTarget` along the facing; 560 range). Costs `TRADE.cost` 15 blood, rests `TRADE.cd` 6 s in `A.cd.trade`. The foe keeps its facing, so its back is to the hunter; non-bosses go to `recover` for 0.75 s; hostile shots within 260 units of the old spot turn friendly. It is not in `curArts()` because number keys 1 to 0 are full; `tradeHUD` draws its slot right of the art bar (`abarGeo` shifts the bar left by one slot) and rings the foe that would be swapped. Z belongs to scrolls again if `SCROLLS` is turned back on.
+- Section `trade places (환위)`: `tradeCast` (E, or Z, through `inp.pZ`; the Blood Art is on Shift only since the owner moved E here, or a click on its dock slot via `tradeHit`) swaps the hunter with `tradeTarget()` (the foe within 130 units of the cursor, else `pickTarget` along the facing; 560 range). Costs `TRADE.cost` 15 blood, rests `TRADE.cd` 6 s in `A.cd.trade`. The foe keeps its facing, so its back is to the hunter; non-bosses go to `recover` for 0.75 s; hostile shots within 260 units of the old spot turn friendly. It is not in `curArts()` because number keys 1 to 0 are full; `tradeHUD` draws its slot right of the art bar (`abarGeo` shifts the bar left by one slot) and rings the foe that would be swapped. Z belongs to scrolls again if `SCROLLS` is turned back on.
 
 ## Earned elements: Light and Darkness
 
