@@ -4554,7 +4554,7 @@ function czAuto(){const C=G.cz,p=P;for(const k of['KeyW','KeyA','KeyS','KeyD'])k
 // focus (their own slow time: a gold clock round them, faster feet, quicker wind-ups, harder cuts, and the fighter they dodged is slowed);
 // they parry and riposte, and dash in to close or out to fall back. Chances and timing scale with the bot's level.
 function czGhost(e,col){if(!renderer)return;const m=mE.get(e);if(m)ghostSnap(col,.42,.3,0,m)}
-function czRoll(e,away,perfect,att){const r=e.rv,k=r.k,a=away+(Math.random()<.5?1:-1)*rnd(.7,1.3);e.kx+=Math.cos(a)*470;e.ky+=Math.sin(a)*470;r.inv=.34;e.rollT=.3;e.slamCd=.6;
+function czRoll(e,away,perfect,att,kk){const r=e.rv,k=r.k,sk=kk===undefined?1:kk,a=away+(Math.random()<.5?1:-1)*rnd(.7,1.3)*sk;e.kx+=Math.cos(a)*470;e.ky+=Math.sin(a)*470;r.inv=.34;e.rollT=.3;e.slamCd=.6;
   r.rollCd=rnd(1.1,2)*(1.25-.45*Math.min(1,k));part(e.x,e.y,8,'#cfc8b8',170,.4,3);dodgeSnd(false);czGhost(e,e.ally?0x8fbaff:0xff8a96);
   if(perfect){e.focus=1.25;text(e.x,e.y-e.r-36,'완벽 · PERFECT',e.ally?'#9fd0ff':'#ff8a96',true);rings.push({x:e.x,y:e.y,r:0,fx:true,t:0,max:46,col:'#ffd34d'});tone(660,.35,'sine',.04,660);
     if(att&&att!==P)att.slowT=1;else if(att===P){P.evaded=G.time}}}
@@ -4565,10 +4565,10 @@ function czReact(e,dt,opp){const r=e.rv,k=Math.min(1,r.k);r.rollCd=Math.max(0,(r
   for(const o of opp){if(o===P){const a=P.atk;if(P.state!=='attack'||!a||P.t>a.w+.03)continue;const d=Math.hypot(P.x-e.x,P.y-e.y);if(d>(a.range||80)*P.wp.range*(P.reach||1)+40)continue;if(Math.abs(angDiff(P.facing,Math.atan2(e.y-P.y,e.x-P.x)))>Math.min(PI,(a.arc||1.6)*P.wp.arc/2+.4))continue;
       const rm=Math.max(0,(a.w-P.t)/Math.max(.5,P.atkSpd*P.wp.spd));if(rm<rem){rem=rm;th=P;key='P'+Math.round((G.time-P.t)*30)}}
     else if(o.state==='wind'&&!o.artC&&o.tg===e){const rm=o.dur-o.t;if(rm<rem){rem=rm;th=o;key=o.wid}}}
-  if(!th){e.rKey=null;return}if(e.rKey!==key){e.rKey=key;e.rAct=false;e.rAt=rnd(.03,.34-.14*k);const q=Math.random(),face=Math.abs(angDiff(e.facing,Math.atan2(th.y-e.y,th.x-e.x)))<1.6;
-    e.rDo=q<.12+.46*k&&r.rollCd<=0?'roll':q<.2+.66*k&&face&&r.parCd<=0?'parry':null}
+  if(!th){e.rKey=null;return}if(e.rKey!==key){e.rKey=key;e.rAct=false;e.rAt=(.3+.02*Math.random())*(1-k)+rnd(.03,.2)*k;const q=Math.random(),face=Math.abs(angDiff(e.facing,Math.atan2(th.y-e.y,th.x-e.x)))<1.6;
+    e.rDo=q<.4+.25*k&&r.rollCd<=0?'roll':q<.46+.43*k&&face&&r.parCd<=0?'parry':null}
   if(e.rAct||!e.rDo||rem>e.rAt)return;e.rAct=true;
-  if(e.rDo==='roll')czRoll(e,Math.atan2(e.y-th.y,e.x-th.x),rem<.12,th);else czParryOn(e,th)}
+  if(e.rDo==='roll')czRoll(e,Math.atan2(e.y-th.y,e.x-th.x),rem<.12&&Math.random()<.25+.75*k,th,k);else czParryOn(e,th)}
 // a parried cut between bots: the attacker staggers and slows, the parrier answers at once
 function czParried(e,o){clang();text(o.x,o.y-o.r-30,'막기 · PARRIED',o.ally?'#9fd0ff':'#ff9aa4',true);part((e.x+o.x)/2,(e.y+o.y)/2,12,'#ffe9a8',320,.35,2.5);G.shake=Math.max(G.shake,3);
   o.rv.guard=0;o.parryT=0;o.cd=Math.min(o.cd,.05);o.focus=Math.max(o.focus||0,.6);e.slowT=.7;e.cd=Math.max(e.cd,.6)}
