@@ -1316,7 +1316,11 @@ function freeSpot(x,y,rad){if(x<rad||y<rad||x>AW-rad||y>AH-rad)return false;for(
 function storyPhys(){const F=S.fight;
   const fix=(o,r,sw)=>{resolve(o,r);if(!sw)wcheck(o);o.x=clamp(o.x,20,AW-20);o.y=clamp(o.y,20,AH-20);
     if(F&&F.lock){const dx=o.x-F.x,dy=o.y-F.y,d=Math.hypot(dx,dy),m=F.R-r;if(d>m&&d>0){o.x=F.x+dx/d*m;o.y=F.y+dy/d*m}}};
-  fix(P,P.r,true);for(const e of enemies)if(!e.dead)fix(e,Math.min(e.r,30),!!e.cz);
+  // sweep: a dash, form or art can carry the hunter tens of units in one frame; walk the path from where he stood last frame and stop him
+  // at the first point that touches a wall, so nothing moves him through one. A jump of more than 420 units is a teleport (a respawn,
+  // a long trade) and only its landing spot is checked.
+  {const p=P;if(p._sx!==undefined&&p._sx===p._sx){const dx=p.x-p._sx,dy=p.y-p._sy,d=Math.hypot(dx,dy);if(d>3){if(d<=420){const n=Math.ceil(d/7);let lx=p._sx,ly=p._sy;for(let i=1;i<=n;i++){const x=p._sx+dx*i/n,y=p._sy+dy*i/n;if(blocked(x,y,5)){p.x=lx;p.y=ly;p.vx*=.2;p.vy*=.2;break}lx=x;ly=y}}else if(blocked(p.x,p.y,p.r*.6)){p.x=p._sx;p.y=p._sy}}}}
+  fix(P,P.r,true);if(G.cz){P.x=clamp(P.x,92,AW-92);P.y=clamp(P.y,92,AH-92)}P._sx=P.x;P._sy=P.y;for(const e of enemies)if(!e.dead)fix(e,Math.min(e.r,30),!!e.cz);
   for(const s of shots)if(s.life>0&&blocked(s.x,s.y,2))s.life=0}
 function storySpawnPos(){const c=S.fight||S.pack;if(!c)return[P.x+240,P.y];
   for(let i=0;i<50;i++){const a=Math.random()*TAU,r=c.R*(.3+Math.random()*.55),x=c.x+Math.cos(a)*r,y=c.y+Math.sin(a)*r;
@@ -1584,7 +1588,7 @@ function startChapter(i,fresh,k){if(i<0||i>=CHAPTERS.length)return;const ch=CHAP
   enemies=[];shots=[];rings=[];parts=[];texts=[];slashes=[];G.zones=[];G.bolts=[];G.queue=[];G.timers=[];G.slow=0;G.stop=0;G.shake=0;G.hurtFx=0;G.impact=0;G.call=null;
   buildStory(ch);
   S.step=0;S.fight=null;S.pack=null;S.big=false;S.talk=null;S.ck={x:ch.start.x,y:ch.start.y};S.tier=ch.r0;S.t0=G.time;S.k0=G.kills;setTier(ch.r0);
-  Object.assign(P,{x:ch.start.x,y:ch.start.y,_wx:ch.start.x,_wy:ch.start.y,facing:-PI/2,state:'idle',vx:0,vy:0,iframes:1,hp:P.maxHp,st:P.maxSt,trail:[],combo:0});
+  Object.assign(P,{_sx:undefined,x:ch.start.x,y:ch.start.y,_wx:ch.start.x,_wy:ch.start.y,facing:-PI/2,state:'idle',vx:0,vy:0,iframes:1,hp:P.maxHp,st:P.maxSt,trail:[],combo:0});
   cam.x=P.x;cam.y=P.y;STAGES[3+i]=ch.light;STG.init=false;applyStage(3+i);$('retry').textContent='혈맥 · RISE AT THE LAST SHRINE';
   G.banner={text:ch.year+' · '+ch.ko,sub:'Chapter '+(i+1)+' — '+ch.title,t:0};G.state='play';last=performance.now();sfx(110,.6,'sawtooth',.05,-50)}
 function startFight(st){const p=P,dx=p.x-st.x,dy=p.y-st.y,d=Math.hypot(dx,dy)||1;let cx=st.x+dx/d*(st.R+90),cy_=st.y+dy/d*(st.R+90);
@@ -1601,7 +1605,7 @@ function chapterDone(){G.state='chdone';const ch=S.ci,fin=ch===CHAPTERS.length-1
   show('chdone',true);sfx(330,.8,'triangle',.07,330)}
 function storyDie(){G.state='dead';$('dstats').innerHTML='Fell at <b>'+S.ch.place+'</b>, '+S.ch.year+'<br>Slain <b>'+(G.kills-S.k0)+'</b> this chapter';setTimeout(()=>{if(G.state==='dead')show('dead',true)},900)}
 function storyRevive(){show('dead',false);enemies=[];shots=[];rings=[];G.queue=[];G.zones=[];G.timers=[];G.slow=0;G.stop=0;G.banner=null;S.fight=null;S.pack=null;
-  const c=S.ck||S.ch.start;Object.assign(P,{hp:P.maxHp,st:P.maxSt,state:'idle',t:0,iframes:1.5,vx:0,vy:0,x:c.x,y:c.y,_wx:c.x,_wy:c.y,blood:Math.max(P.blood,30),combo:0});cam.x=P.x;cam.y=P.y;
+  const c=S.ck||S.ch.start;Object.assign(P,{_sx:undefined,hp:P.maxHp,st:P.maxSt,state:'idle',t:0,iframes:1.5,vx:0,vy:0,x:c.x,y:c.y,_wx:c.x,_wy:c.y,blood:Math.max(P.blood,30),combo:0});cam.x=P.x;cam.y=P.y;
   G.state='play';last=performance.now();text(P.x,P.y-40,'혈맥 · RISEN','#ff5a70',true)}
 function miniHit(x,y){if(G.mode!=='story'||G.state!=='play')return false;if(S.big){S.big=false;return true}const r=S.mmR;if(r&&x>=r.x-6&&x<=r.x+r.w+6&&y>=r.y-6&&y<=r.y+r.h+6){S.big=true;return true}return false}
 function diamond(x,y,r,col){ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(x,y-r);ctx.lineTo(x+r,y);ctx.lineTo(x,y+r);ctx.lineTo(x-r,y);ctx.closePath();ctx.fill()}
@@ -2265,7 +2269,7 @@ function owStart(fresh,k){if(!renderer)return;for(const id of['story','elem','me
     for(const q of sv.quests||[]){let o;if(q.main){if(!MAINQ[q.id])continue;o=MAINQ[q.id]();o.si=q.si;o.done=q.done;(q.pd||[]).forEach((v,i)=>{if(o.stages[i])o.stages[i].preDone=v})}else o=q;OW.quests.push(o)}OW.track=sv.track;
     const pl=sv.pl||{};if(pl.wp&&WPN[pl.wp])setWeapon(pl.wp);if(pl.el)Object.assign(P.el,pl.el);P.cur=pl.cur||EK.find(q=>P.el[q]>0)||null;for(const n of pl.relics||[]){const r=RELICS.find(x=>x.n===n);if(r){r.f(P);G.relics.push(n)}}P.blood=pl.blood||0;OW.mast=sv.mast||0;OW.ended2=!!sv.ended2;if(sv.ck)st=sv.ck;if(OW.ended&&!OW.quests.some(q=>q.id==='m6'))after(6,()=>{if(S.open)act2Start()})}
   else if(!G.sandbox){if(k){P.el[k]=1;P.cur=k}addQuest(MAINQ.m1(),true)}
-  applyMast();Object.assign(P,{x:st.x,y:st.y,_wx:st.x,_wy:st.y,facing:-PI/2,hp:P.maxHp,st:P.maxSt,iframes:1});S.ck={x:st.x,y:st.y};cam.x=P.x;cam.y=P.y;
+  applyMast();Object.assign(P,{_sx:undefined,x:st.x,y:st.y,_wx:st.x,_wy:st.y,facing:-PI/2,hp:P.maxHp,st:P.maxSt,iframes:1});S.ck={x:st.x,y:st.y};cam.x=P.x;cam.y=P.y;
   owStream(true);const d=descOf(...chunkOf(P.x,P.y));OW.cur=d;OW.explored.add(d.k);OW.theme=d.theme;STG.init=false;applyStage(OWST[d.theme]);S.tier=d.tier;setTier(2);
   if(!S.barrier)buildBarrier();S.t0=G.time;S.k0=G.kills;$('retry').textContent='혈맥 · RISE AT THE LAST SHRINE';
   G.banner={text:'1624 · 열린 조선',sub:sv?'Welcome back. Your quests are in the pause menu.':'Open Joseon — The Moon of Betrayal',t:0};G.state='play';last=performance.now();owSave()}
@@ -2319,7 +2323,7 @@ function sbxSpawn(type){if(!P)return;let x=P.x,y=P.y;for(let i=0;i<30;i++){const
     if(G.mode!=='story'||(!blocked(x,y,30)&&!inWater(x,y,20)))break}const e=spawn(type,x,y);if(e.boss)e.nm=BOSSN[type];return e}
 function sbxWave(){const pool=['gangshi','gangshi','bat','mudang','guard','archer','yangban','gwishin','wisp','brute'],n=4+Math.min(6,G.room>>1);for(let i=0;i<n;i++)sbxSpawn(pool[(Math.random()*Math.min(pool.length,3+G.room))|0])}
 function sbxGo(m){if(!P)return;const keep=P;enemies=[];shots=[];rings=[];G.queue=[];G.zones=[];G.timers=[];G.slow=0;G.stop=0;
-  if(m[0]==='a'){if(G.mode!=='arena'||S.open)setArena();P=keep;const i=+m[1];STG.init=false;applyStage(i);Object.assign(P,{x:AW/2,y:AH/2+120,_wx:undefined,vx:0,vy:0,state:'idle'});artsReset();arenaProps();G.state='play';sbxBanner(STAGES[i].n)}
+  if(m[0]==='a'){if(G.mode!=='arena'||S.open)setArena();P=keep;const i=+m[1];STG.init=false;applyStage(i);Object.assign(P,{_sx:undefined,x:AW/2,y:AH/2+120,_wx:undefined,vx:0,vy:0,state:'idle'});artsReset();arenaProps();G.state='play';sbxBanner(STAGES[i].n)}
   else if(m==='v')sbxVillage();
   else if(m[0]==='c'){const i=+m.slice(1);startChapter(i,false);S.step=999;S.packs=[];G.state='play';sbxBanner(CHAPTERS[i].year+' · '+CHAPTERS[i].place)}
   else{owStart(true,null);sbxBanner('열린 조선 · Open Joseon')}
@@ -2745,7 +2749,7 @@ const SBXV={year:'모래판',place:'마을 Village',ko:'모래판 마을',title:
   trees:{n:110,inside:.3,kinds:['blossom','pine','pine']},shrines:[],packs:[],steps:[],start:{x:1100,y:1180}};
 function sbxVillage(){const ch=SBXV;for(const id of['story','elem','menu','dead','chdone','reward','pause','talk','wpn'])show(id,false);G.mode='story';AW=ch.w;AH=ch.h;S.ci=-1;S.ch=ch;
   buildStory(ch);storyProps(coarse?120:220);S.step=999;S.fight=null;S.pack=null;S.packs=[];S.big=false;S.talk=null;S.ck={x:ch.start.x,y:ch.start.y};
-  Object.assign(P,{x:ch.start.x,y:ch.start.y,_wx:ch.start.x,_wy:ch.start.y,facing:-PI/2,state:'idle',vx:0,vy:0,iframes:1,trail:[]});STAGES[12]=ch.light;STG.init=false;applyStage(12);G.state='play';sbxBanner('마을 · Village')}
+  Object.assign(P,{_sx:undefined,x:ch.start.x,y:ch.start.y,_wx:ch.start.x,_wy:ch.start.y,facing:-PI/2,state:'idle',vx:0,vy:0,iframes:1,trail:[]});STAGES[12]=ch.light;STG.init=false;applyStage(12);G.state='play';sbxBanner('마을 · Village')}
 function sbxReset(){if(!A.props0)return;props=A.props0.map(o=>Object.assign({},o,{dead:false}));if(S.open)for(const C of OW.ch.values())C.props=props.filter(o=>{const[cx,cy]=chunkOf(o.x,o.y);return cx===C.d.cx&&cy===C.d.cy});
   scars=[];debris=[];twisters=[];walls=[];clouds=[];booms=[];G.zones=[];text(P.x,P.y-46,'원상복구 · RESTORED','#7de8ff',true);sfx(700,.3,'sine',.06,400)}
 /* ---------- enemy kinds, more weapons, more talismans, more chapters ---------- */
@@ -4535,7 +4539,7 @@ function czMake(team,i){const D=G.cz.D,row=czRow(team,i),el=row.el,wp=row.wp,x=c
 function czStart(k,n,D,mapId){newRun(k);czWorld(mapId);czFonts();POSE.rival=POSE.yangban;n=clamp(n|0||1,1,5);D=clamp(D|0||5,1,10);G.queue=[];enemies=[];allies=[];
   const zones=(n===1?[czCur.zones[1]]:czCur.zones).map(q=>({x:q[0],y:q[1],r:q[2]}));zones.forEach((z,i)=>{z.p=0;z.own=0;z.nm=CZN[i];z.h=[0,0];z.caps=[0,0];z.fl=0});
   G.cz={n,D,zones,sc:[0,0],goal:n===1?270:340,rate:n===1?1:.5,limit:600,res:[],over:false,t:0,pHold:0,pre:3.4,feed:[],k,map:czCur.id,mapSel:mapId||'rand',caps:[0,0],rows:{1:[],2:[]}};czBases();G.cz.rows[1][0]={team:1,i:0,me:true,nm:'그대 · You',el:k||P.cur,wp:WSEL,dmg:0,tk:0,k:0,f:0,cap:0,zt:0};
-  P.x=czBaseX(1);P.y=AH/2;P._wx=P.x;P._wy=P.y;cam.x=P.x;cam.y=P.y;last=performance.now();P.facing=0;P.iframes=1.5;for(let i=0;i<n-1;i++)czMake(1,i+1);for(let i=0;i<n;i++)czMake(2,i);
+  P.x=czBaseX(1);P.y=AH/2;P._wx=P.x;P._wy=P.y;P._sx=undefined;cam.x=P.x;cam.y=P.y;last=performance.now();P.facing=0;P.iframes=1.5;for(let i=0;i<n-1;i++)czMake(1,i+1);for(let i=0;i<n;i++)czMake(2,i);
   G.banner={text:czCur.ko+' · '+czCur.en.toUpperCase(),sub:n+' v '+n+' · difficulty '+D+' · hold the '+(n===1?'zone':'zones')+' — first to '+G.cz.goal,t:0};G.state='play';sfx(110,.5,'sawtooth',.05,-50)}
 function czAlive(o){return o&&!o.dead&&o.hp>0&&!(o.spawn>0)&&!(o===P&&P.down)}
 function czOpp(team){return team===1?enemies.filter(e=>e.cz&&czAlive(e)):[P].concat(allies).filter(czAlive)}
@@ -4627,7 +4631,7 @@ function czHurt(a,dmg,ang,src){if(a.dead)return;czDmg(src&&src.row,Math.min(dmg,
   a.poise=(a.poise===undefined?26:a.poise)-dmg;if(a.poise<=0){a.poise=26;if(a.state==='wind'&&a.dur-a.t>.22){setS(a,'recover');a.rec=.25}a.flinch=Math.max(a.flinch||0,.18)}
   if(a.hp<=0){a.dead=true;part(a.x,a.y,20,'#8d0c1c',300,.7,4);deathSnd(false);G.cz.sc[1]+=4;G.cz.res.push({team:1,t:6,i:a.slot});if(src&&src.row)src.row.k++;if(a.row)a.row.f++;if(src&&src.row&&a.row)czFeed({a:src.row,b:a.row});text(a.x,a.y-40,'아군 쓰러짐 · ALLY DOWN','#9fd0ff')}}
 function czDied(e){const C=G.cz;if(!C||e.team!==2)return;if(!C.over){(e.lastBy||C.rows[1][0]).k++;if(e.row){e.row.f++;czFeed({a:e.lastBy||C.rows[1][0],b:e.row})}}C.sc[0]+=4;C.res.push({team:2,t:6,i:e.slot})}
-function czPlayerOut(){const C=G.cz,p=P;C.sc[1]+=4;if(!C.over){C.rows[1][0].f++;if(p.lastBy){p.lastBy.k++;czFeed({a:p.lastBy,b:C.rows[1][0]})}}p.lastBy=null;p.hp=p.maxHp;p.st=p.maxSt;p.x=czBaseX(1);p.y=AH/2;p._wx=p.x;p._wy=p.y;p.vx=p.vy=0;C.pHold=4;if(p.down)p.down.hold=true;G.banner={text:'쓰러짐 · FALLEN',sub:'You rise at your banner in a few seconds',t:0}}
+function czPlayerOut(){const C=G.cz,p=P;C.sc[1]+=4;if(!C.over){C.rows[1][0].f++;if(p.lastBy){p.lastBy.k++;czFeed({a:p.lastBy,b:C.rows[1][0]})}}p.lastBy=null;p.hp=p.maxHp;p.st=p.maxSt;p.x=czBaseX(1);p.y=AH/2;p._wx=p.x;p._wy=p.y;p._sx=undefined;p.vx=p.vy=0;C.pHold=4;if(p.down)p.down.hold=true;G.banner={text:'쓰러짐 · FALLEN',sub:'You rise at your banner in a few seconds',t:0}}
 function czTick(dt,adtA){const C=G.cz;if(!C||G.state!=='play')return;for(const f of C.feed)f.t+=dt;C.feed=C.feed.filter(f=>f.t<6);
   if(C.pre>0){const s0=Math.ceil(C.pre);C.pre-=dt;if(C.pre<=0){callout('개전','#ffd34d');sfx(220,.5,'sawtooth',.07,440);noise(.3,.1,400);G.shake=Math.max(G.shake,6)}else if(Math.ceil(C.pre)!==s0&&C.pre<3)sfx(520,.12,'triangle',.05,-100);return}C.t+=dt;if(C.auto)czAuto();C.planT=(C.planT||0)-dt;if(C.planT<=0&&!C.over){C.planT=1;czPlan(1);czPlan(2)}
   if(C.pHold>0){C.pHold-=dt;if(C.pHold<=0&&P.down){P.down.hold=false}}
