@@ -266,9 +266,14 @@ Fonts come from Google Fonts (Gowun Batang, Nanum Brush Script, and Yuji Boku fo
 ## Touch controls
 
 - Landscape phones (last `.tb` media block, `touch layout, second pass`): ATTACK 96 px with DODGE, the Blood Art and PARRY on an inner arc, and ARTS, TRADE (`#bT`, sets `inp.pZ`), SWAP, the pick button and the interact button on an outer arc. Presses vibrate 8 ms; `hap(ms)` also buzzes on a parry (`clang`) and when a blow takes health.
-- `touchAimHUD` (after `czHUD`) rings the foe an attack will turn to (`nearest(420)`) on touch.
+- Auto target without a mouse (touch and keyboard): `autoTgt(dir,moving)` only takes a foe within 150 units (125 standing) and inside a cone round the stick's direction, or the facing when the stick is idle: 0.7 rad, 1 rad within 80 units, 1.6 rad within 40. Foes behind or far off are never turned to (it used to take the nearest within 260 in any direction). `touchAimHUD` rings exactly that target (`P.tgt`), or the lock.
 - Zone control on touch: the score bars sit at the bottom between the thumbs (the art bar owns the top), and off-screen zones are shown as pips on a ring round the hunter instead of at the screen edge, which the buttons cover.
-- Checked only in a 760 x 360 emulated viewport, never on a phone.
+- Lock-on: a tap on a foe (on the pad side when it misses every button, or a short tap on the stick side) sets `inp.lock` through `lockAt`; tapping it again lets go. `lockFoe()` drops it when the foe dies or is over 900 away; `aimFoe(R)` (used by `aimAng`/`aimPt`) prefers it, and `updPlayer` takes it as `p.tgt` within 300. `touchAimHUD` rings the attack's target (red with a marker over the head when locked).
+- Drag to aim: pressing ARTS (`bS`) or an art-bar slot starts `inp.drag` (`dragStart`, `barDown`); while the art is held the finger aims instead of sliding to other buttons. `dragV()` gives direction and reach (full at about 128 px); `aimAng` and `aimPt` use it first (snapping to a foe within 70 of the point, clamped to the map), and `touchAimHUD` draws the stick, a dashed line and the landing ring.
+- Button state: `tbTick` (from `drawHUD`) sets `--cd` (a dark conic sweep for the rest), `data-s` (seconds) and `.no` (dimmed: cannot pay blood, winded, or short of stamina for a roll) on ARTS, TRADE and DODGE, and tints ARTS with the selected art's colour.
+- Size: the buttons sit in `#tbw`, scaled from the bottom right by `--tk` (`TBS` Small 0.86, Medium 1, Large 1.14; pause menu `#pTb`, touch only, `hyeolwol_tbs`). `padHit` reads the scaled rectangles.
+- Off-screen zone pips round the hunter are drawn at 62% size, 76 by 56 units out, without distance labels, so they stay clear of the outer button arc.
+- Checked only in a 760 x 360 emulated viewport with synthetic pointer events, never on a phone.
 
 ## Ground height
 
