@@ -33,6 +33,7 @@ Fonts come from Google Fonts (Gowun Batang, Nanum Brush Script, and Yuji Boku fo
 
 - `G.mode` is `'arena'` or `'story'`. `AW`/`AH` are the current map size: 1100×800 in the arena, per chapter in story (up to 5400×4200). `setArena()` restores the arena world.
 - Story maps are data in `CHAPTERS`. Gates must sit on a wall segment (within 25 units) to cut it; `ong:true` adds a half-moon outer wall. Fight, go, shrine and ambush points are kept clear of generated houses and trees.
+- Sweep: `storyPhys` walks the hunter's path from last frame's spot (`P._sx`/`_sy`) to the new one and stops him at the first point that touches an obstacle, so dashes, forms and arts cannot carry him through a wall (the Lightning and Light first forms used to cross the zone-control outer wall). Moves over 420 units in a frame count as teleports and only their landing spot is checked; code that teleports the hunter on purpose (respawn, chapter start, revive) sets `_sx` to undefined. In zone control he is also kept 92 units inside the map edge.
 - Every wall, building and tree registers an obstacle; `storyPhys` pushes the player, enemies and shots out each frame and keeps them inside a fight's barrier. Enemies chase in straight lines, so put fights in open ground.
 - Placement uses a seeded RNG per chapter (`srand`), so a chapter's layout is the same every time.
 - The four arena lamp lights are reused in story mode and move each frame to the four lamp spots nearest the camera.
