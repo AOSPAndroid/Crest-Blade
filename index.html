@@ -1111,7 +1111,7 @@ function update(rdt){G.time+=rdt;
   if(G.slow>0)G.slow-=rdt;const tz=G.tstop>0,tf=tsF(),ts=tz?0:(G.slow>0?.22:1)*tf,dt=rdt*ts;
   if(G.tslow>0&&!tz){G.tslow-=rdt;G.tsAng=(G.tsAng||0)+rdt*tf*5.2;const a0=G.tsAcc||0;G.tsAcc=a0+rdt*tf*5;if((G.tsAcc|0)!==(a0|0))sfx((G.tsAcc|0)%2?1700:1350,.035,'square',.035,-200);if(G.tslow<=0){G.tslow=0;sfx(300,.3,'sine',.06,500)}}
   swimPre(rdt);updPlayer(rdt);graceTick(rdt);if(G.state!=="play")return;artsTick(rdt);
-  if(G.duel)duelTick(rdt);if(G.cz)czTick(dt);if(G.sandbox)sbxTick(rdt);if(!G.freezeAI&&!tz&&!(P.down&&!P.down.rise))for(const e of enemies)if(!e.dummy)updEnemy(e,dt);separate();if(G.mode==='story')storyPhys();
+  if(G.duel)duelTick(rdt);if(G.cz)czTick(dt,G.slow>0&&dt>0?dt/.22:dt);if(G.sandbox)sbxTick(rdt);if(!G.freezeAI&&!tz&&!(P.down&&!P.down.rise))for(const e of enemies)if(!e.dummy)updEnemy(e,dt);separate();if(G.mode==='story')storyPhys();
   for(let i=G.timers.length-1;i>=0;i--){const t=G.timers[i];t.t-=dt;if(t.t<=0){G.timers.splice(i,1);t.fn()}}
   for(const s of shots){if(tz&&!s.friendly)continue;s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt;if(!s.pierce&&!s.arrow)s.rot+=dt*8;
     if(s.x<0||s.x>AW||s.y<0||s.y>AH)s.life=0;
@@ -3142,8 +3142,8 @@ function addGrass(grp,theme,x0,y0,w,h,plazas,n,disp,dens,blend){const G0=GRASS[t
 /* ---------- afterimages: the hunter's pose, baked into one translucent silhouette ---------- */
 const GH={list:[],ni:new Map(),t:0,streaks:[]};
 function ghostNi(g){let r=GH.ni.get(g);if(!r){r=g.index?g.toNonIndexed():g;GH.ni.set(g,r)}return r}
-function ghostSnap(col,op,life,grow){if(!pm||!pm.visible||GH.list.length>18)return;pm.updateMatrixWorld(true);const parts=[];let n=0;
-  pm.traverse(o=>{if(!o.isMesh||!o.visible||!o.geometry||!o.material)return;const m=o.material;if((m.transparent&&(m.blending!==T.NormalBlending||m.opacity<.5))||m.side===T.BackSide||m===SM.outline||m.isPointsMaterial)return;for(let q=o;q&&q!==pm;q=q.parent)if(!q.visible)return;
+function ghostSnap(col,op,life,grow,root){const RT=root||pm;if(!RT||!RT.visible||GH.list.length>(root?24:18))return;RT.updateMatrixWorld(true);const parts=[];let n=0;
+  RT.traverse(o=>{if(!o.isMesh||!o.visible||!o.geometry||!o.material||o.renderOrder>=2)return;const m=o.material;if((m.transparent&&(m.blending!==T.NormalBlending||m.opacity<.5))||m.side===T.BackSide||m===SM.outline||m.isPointsMaterial)return;for(let q=o;q&&q!==RT;q=q.parent)if(!q.visible)return;
     const g=ghostNi(o.geometry);n+=g.attributes.position.count;parts.push([g,o.matrixWorld])});
   if(!n)return;const pos=new Float32Array(n*3);let k=0;for(const[g,M]of parts){const a=g.attributes.position.array,e=M.elements;for(let i=0;i<a.length;i+=3){const x=a[i],y=a[i+1],z=a[i+2];
     pos[k++]=e[0]*x+e[4]*y+e[8]*z+e[12];pos[k++]=e[1]*x+e[5]*y+e[9]*z+e[13];pos[k++]=e[2]*x+e[6]*y+e[10]*z+e[14]}}
@@ -3933,10 +3933,10 @@ function duelTick(dt){const d=G.duel,p=P;if(!d||p.hp<=0)return;
   if(d.live&&!G.queue.length&&!enemies.some(e=>e.rv&&!e.dead)){d.live=false;d.over=true;d.t=0;d.pw=(d.pw||0)+1;d.won=d.pw>=2;if(d.won)d.wins++;G.score+=(d.won?100:30)*d.D;if(G.score>best){best=G.score;try{localStorage.setItem('hyeolwol_best',''+best)}catch(e){}}
     G.banner=d.won?{text:'승리 · MATCH WON',sub:(d.pw)+' — '+(d.rw||0)+' · '+(d.D>=10?'another master steps forward':'next rival: difficulty '+(d.D+1)),t:0}:{text:'승 · ROUND WON',sub:'You '+d.pw+' — '+(d.rw||0)+' '+(d.nm||'rival')+' · first to two',t:0};sfx(660,.5,'sine',.08,330)}}
 // a hit on the rival can be rolled away from or turned on its guard
-function rivalDefend(e,o){const r=e.rv,p=P;if(e.stagger>0||e.state==='dash')return false;
+function rivalDefend(e,o){const r=e.rv,p=P;if(e.stagger>0||e.state==='dash')return false;if(o.ally)return r.inv>0;
   if(r.inv>0){P.evaded=G.time;if(!(e.evTx>G.time)){e.evTx=G.time+.4;text(e.x,e.y-e.r-30,'회피 · EVADED','#cfe2ff')}return true}
   if(r.guard>0&&e.state==='chase'&&!o.gb&&!o.crit&&!o.col&&Math.abs(angDiff(Math.atan2(p.y-e.y,p.x-e.x),e.facing))<1.4){r.guard=0;clang();text(e.x,e.y-e.r-30,'막기 · PARRIED','#9fd8ff',true);part((e.x+p.x)/2,(e.y+p.y)/2,12,'#ffe9a8',320,.35,2.5);
-    G.shake=Math.max(G.shake,6);G.stop=Math.max(G.stop,.05);p.st=Math.max(0,p.st-14);p.stDelay=.7;p.combo=0;r.cd=0;rivalRiposte(e);return true}
+    G.shake=Math.max(G.shake,6);G.stop=Math.max(G.stop,.05);p.st=Math.max(0,p.st-14);p.stDelay=.7;p.combo=0;r.cd=0;if(e.cz)czRiposte(e);else rivalRiposte(e);return true}
   return false}
 AI.rival=function(e,dt,d,ang){if(e.cz)return czBot(e,dt,false);const r=e.rv,k=r.k,D=r.D,p=P,E=ELEM[r.el];r.inv=Math.max(0,r.inv-dt);r.guard=Math.max(0,r.guard-dt);r.sw-=dt;r.clv=Math.max(0,(r.clv||0)-dt);rivalAwaken(e);
   if(e.state==='chase'){e.facing=ang;const sp=175+75*k;if(d>230)mv(e,ang,sp,dt);else if(d<115*r.W.reach)mv(e,ang+PI,sp*.75,dt);else mv(e,ang+PI/2*e.dir,sp*.7,dt);if(Math.random()<dt*.5)e.dir*=-1;
@@ -4550,6 +4550,33 @@ function czAuto(){const C=G.cz,p=P;for(const k of['KeyW','KeyA','KeyS','KeyD'])k
   else{let z=null,zd=1e9;for(const q of C.zones){const d=Math.hypot(q.x-p.x,q.y-p.y)-(q.own!==1?600:0)-(q.own===1&&q.n2?500:0);if(d<zd){zd=d;z=q}}tx=z.x;ty=z.y;
     if(f&&(fd<150||(fd<320&&Math.hypot(f.x-z.x,f.y-z.y)<z.r+70))){tx=f.x;ty=f.y;if(fd<80*p.wp.range){if(p.state==='idle')inp.pA=true;tx=p.x;ty=p.y}}}
   if(Math.hypot(tx-p.x,ty-p.y)>12){const a=czGo({x:p.x,y:p.y,team:1,r:p.r},tx,ty,0,0);if(Math.cos(a)>.38)keys.KeyD=true;else if(Math.cos(a)<-.38)keys.KeyA=true;if(Math.sin(a)>.38)keys.KeyS=true;else if(Math.sin(a)<-.38)keys.KeyW=true}}
+// ---- bot skill: the bots use the hunter's toolkit. They roll through blows (i-frames), and a roll timed late is a perfect dodge that gives them
+// focus (their own slow time: a gold clock round them, faster feet, quicker wind-ups, harder cuts, and the fighter they dodged is slowed);
+// they parry and riposte, and dash in to close or out to fall back. Chances and timing scale with the bot's level.
+function czGhost(e,col){if(!renderer)return;const m=mE.get(e);if(m)ghostSnap(col,.42,.3,0,m)}
+function czRoll(e,away,perfect,att){const r=e.rv,k=r.k,a=away+(Math.random()<.5?1:-1)*rnd(.7,1.3);e.kx+=Math.cos(a)*470;e.ky+=Math.sin(a)*470;r.inv=.34;e.rollT=.3;e.slamCd=.6;
+  r.rollCd=rnd(1.1,2)*(1.25-.45*Math.min(1,k));part(e.x,e.y,8,'#cfc8b8',170,.4,3);dodgeSnd(false);czGhost(e,e.ally?0x8fbaff:0xff8a96);
+  if(perfect){e.focus=1.25;text(e.x,e.y-e.r-36,'완벽 · PERFECT',e.ally?'#9fd0ff':'#ff8a96',true);rings.push({x:e.x,y:e.y,r:0,fx:true,t:0,max:46,col:'#ffd34d'});tone(660,.35,'sine',.04,660);
+    if(att&&att!==P)att.slowT=1;else if(att===P){P.evaded=G.time}}}
+function czParryOn(e,att){const r=e.rv;r.guard=.3;r.parCd=rnd(1.6,2.8);e.facing=Math.atan2(att.y-e.y,att.x-e.x);e.parryT=.3}
+// the bot reads the blow coming for it and answers it once
+function czReact(e,dt,opp){const r=e.rv,k=Math.min(1,r.k);r.rollCd=Math.max(0,(r.rollCd||0)-dt);r.parCd=Math.max(0,(r.parCd||0)-dt);r.dashCd=Math.max(0,(r.dashCd||0)-dt);e.parryT=Math.max(0,(e.parryT||0)-dt);
+  if(e.state!=='chase'||e.swim||e.rollT>0)return;let th=null,rem=9,key=null;
+  for(const o of opp){if(o===P){const a=P.atk;if(P.state!=='attack'||!a||P.t>a.w+.03)continue;const d=Math.hypot(P.x-e.x,P.y-e.y);if(d>(a.range||80)*P.wp.range*(P.reach||1)+40)continue;if(Math.abs(angDiff(P.facing,Math.atan2(e.y-P.y,e.x-P.x)))>Math.min(PI,(a.arc||1.6)*P.wp.arc/2+.4))continue;
+      const rm=Math.max(0,(a.w-P.t)/Math.max(.5,P.atkSpd*P.wp.spd));if(rm<rem){rem=rm;th=P;key='P'+Math.round((G.time-P.t)*30)}}
+    else if(o.state==='wind'&&!o.artC&&o.tg===e){const rm=o.dur-o.t;if(rm<rem){rem=rm;th=o;key=o.wid}}}
+  if(!th){e.rKey=null;return}if(e.rKey!==key){e.rKey=key;e.rAct=false;e.rAt=rnd(.03,.34-.14*k);const q=Math.random(),face=Math.abs(angDiff(e.facing,Math.atan2(th.y-e.y,th.x-e.x)))<1.6;
+    e.rDo=q<.12+.46*k&&r.rollCd<=0?'roll':q<.2+.66*k&&face&&r.parCd<=0?'parry':null}
+  if(e.rAct||!e.rDo||rem>e.rAt)return;e.rAct=true;
+  if(e.rDo==='roll')czRoll(e,Math.atan2(e.y-th.y,e.x-th.x),rem<.12,th);else czParryOn(e,th)}
+// a parried cut between bots: the attacker staggers and slows, the parrier answers at once
+function czParried(e,o){clang();text(o.x,o.y-o.r-30,'막기 · PARRIED',o.ally?'#9fd0ff':'#ff9aa4',true);part((e.x+o.x)/2,(e.y+o.y)/2,12,'#ffe9a8',320,.35,2.5);G.shake=Math.max(G.shake,3);
+  o.rv.guard=0;o.parryT=0;o.cd=Math.min(o.cd,.05);o.focus=Math.max(o.focus||0,.6);e.slowT=.7;e.cd=Math.max(e.cd,.6)}
+// a bot that parries the hunter: he reels and the bot cuts back
+function czRiposte(e){const p=P,r=e.rv,k=Math.min(1,r.k),a=Math.atan2(p.y-e.y,p.x-e.x);e.parryT=0;
+  p.state='hurt';p.t=0;p.atk=null;p.seq='';p.iframes=0;p.vx=Math.cos(a)*200;p.vy=Math.sin(a)*200;
+  setS(e,'wind');e.wid=(e.wid||0)+1;e.aim=a;e.unb=false;e.lunge=false;e.sN=1;e.rip=1.4;e.dur=.34-.1*k;r.cd=1;e.focus=Math.max(e.focus||0,.6);
+  text(e.x,e.y-e.r-48,'받아치기 · RIPOSTE','#ff6a6a',true);sfx(520,.14,'sawtooth',.05,300)}
 // czPlan(team): once a second each side shares out its fighters. A zone that is not ours is worth taking, one of ours with foes on it is worth more,
 // a quiet one of ours wants a single guard (more when we are ahead and only need to hold). Each zone wants one more fighter than the foes near it;
 // the nearest free fighter takes each job, and the hunter counts for the zone he stands by, so allies cover the others.
@@ -4559,46 +4586,54 @@ function czPlan(team){const C=G.cz,Z=C.zones,bots=(team===1?allies:enemies.filte
   const left=bots.slice();while(left.length){let best=null,bs=-1e9;for(const b of left)for(const q of info){const d=Math.hypot(b.x-q.z.x,b.y-q.z.y),sc=q.w*(q.n<q.want?1:.3/(1+q.n-q.want))-d/650+(b.job===q.z?.35:0);if(sc>bs){bs=sc;best=[b,q]}}
     best[0].job=best[1].z;best[1].n++;left.splice(left.indexOf(best[0]),1)}}
 function czBot(e,dt,ally){if(G.cz.pre>0)return;const C=G.cz,D=ally?Math.max(1,C.D-1):C.D,k=ally?(D-1)/9:Math.min(1.2,(D-1)/9*1.15+.05),W=e.rv.W,reach=88*W.reach,opp=czOpp(e.team);
-  e.swim=S.water.length>0&&inWater(e.x,e.y,0);e.swimK=(e.swimK||0)+((e.swim?1:0)-(e.swimK||0))*Math.min(1,dt*6);if(e.swim&&Math.random()<dt*6)part(e.x+rnd(-8,8),e.y+rnd(-8,8),2,'#cfe6ff',70,.45,2);const sp=(165+55*k)*(e.sm||1)*(e.swim?.55:1);
+  e.swim=S.water.length>0&&inWater(e.x,e.y,0);e.swimK=(e.swimK||0)+((e.swim?1:0)-(e.swimK||0))*Math.min(1,dt*6);if(e.swim&&Math.random()<dt*6)part(e.x+rnd(-8,8),e.y+rnd(-8,8),2,'#cfe6ff',70,.45,2);const sp=(165+55*k)*(e.sm||1)*(e.swim?.55:1)*(e.focus>0?1.4:1);
   // a foe reads the hunter's swing as the duel rival does: rolls off the line now and then (rivalDefend then lets the cut pass)
-  {const r=e.rv;r.inv=Math.max(0,r.inv-dt);r.sw-=dt;if(!ally&&e.state==='chase'&&r.sw<=0&&czAlive(P)){const d=Math.hypot(P.x-e.x,P.y-e.y);if(d<190&&((P.state==='attack'&&P.t<.08)||(P.state==='form'&&P.t<.12))){r.sw=.5;if(Math.random()<.12+.42*k){r.inv=.34;const a=Math.atan2(e.y-P.y,e.x-P.x)+(Math.random()<.5?1:-1)*rnd(.9,1.4);e.kx+=Math.cos(a)*420;e.ky+=Math.sin(a)*420;e.slamCd=.6;part(e.x,e.y,6,'#cfc8b8',160,.35,3);dodgeSnd(false);e.cd=Math.min(e.cd,.35)}}}}
+  {const r=e.rv;r.inv=Math.max(0,r.inv-dt);r.guard=Math.max(0,(r.guard||0)-dt);e.rollT=Math.max(0,(e.rollT||0)-dt);
+   if(e.slowT>0){e.slowT-=dt;e.t-=dt*.6;dt*=.4}
+   if(e.focus>0){e.focus-=dt;e.cd-=dt*.8}
+   if(e.rollT>0||e.focus>0){e.ghT=(e.ghT||0)-dt;if(e.ghT<=0){e.ghT=e.focus>0?.11:.07;czGhost(e,e.focus>0?0xffd34d:e.ally?0x8fbaff:0xff8a96)}}
+   czReact(e,dt,opp)}
   if(e.state==='chase'){e.artC=null;e.unb=false;if(e.hp<e.maxHp*.26&&!e.ret&&!e.retN){e.retN=1;if(Math.random()<.5)e.ret=true}if(e.hp>e.maxHp*.5)e.retN=0;
    if(e.ret){const B=C.base[e.team].well,d=Math.hypot(B.x-e.x,B.y-e.y);if(d>46)e.facing=czGo(e,B.x,B.y,sp*1.1,dt);if(d<92){e.hp=Math.min(e.maxHp,e.hp+e.maxHp*.12*dt);if(e.hp>=e.maxHp*.85)e.ret=false}}else{e.objT=(e.objT||0)-dt;if(e.job&&e.obj!==e.job)e.objT=0;if(e.objT<=0||!e.obj){e.obj=e.job||czPickZone(e);e.objT=rnd(1.2,2.6);const q=rnd(0,TAU),r=Math.sqrt(Math.random())*e.obj.r*.55;e.ox=Math.cos(q)*r;e.oy=Math.sin(q)*r}
     let tg=czAlive(e.tg)&&!czInBase(e.tg.x,e.tg.y,e.team===1?2:1)?e.tg:null,bs=1e9;e.tgT=(e.tgT||0)-dt;if(e.tgT<=0||!tg){e.tgT=.16;tg=null;for(const o of opp){const d=Math.hypot(o.x-e.x,o.y-e.y),inZ=e.obj&&Math.hypot(o.x-e.obj.x,o.y-e.obj.y)<e.obj.r+40,sc=d-(inZ?140:0)-(o===e.tg?40:0)-(o===P?45:0)-(1-(o===P?P.hp/P.maxHp:o.hp/o.maxHp))*90;if(d<(inZ?420:290)&&sc<bs&&!(o===P?P.swim:o.swim)&&!czInBase(o.x,o.y,e.team===1?2:1)&&czLos(e.x,e.y,o.x,o.y,6)){bs=sc;tg=o}}
       {const mates=e.team===1?allies.concat(czAlive(P)?[P]:[]):enemies.filter(q=>q.cz&&czAlive(q)),no=opp.filter(o=>Math.hypot(o.x-e.x,o.y-e.y)<230).length,na=mates.filter(m=>Math.hypot(m.x-e.x,m.y-e.y)<260).length;e.near=mates.filter(m=>m!==e);if(no>=na+2&&e.hp<e.maxHp*.75&&!(e.fb>0))e.fb=1.6}}if(e.swim||(tg&&(tg===P?P.swim:tg.swim)))tg=null;e.tg=tg;
     if(tg){const d=Math.hypot(tg.x-e.x,tg.y-e.y),a=Math.atan2(tg.y-e.y,tg.x-e.x);e.facing=a;
       let dz=null;for(const o of opp)if(o.artC&&o.state==='wind'&&Math.hypot(e.x-o.artC.x,e.y-o.artC.y)<120){dz=o.artC;break}if(dz&&e.dzC!==dz){e.dzC=dz;e.dzGo=Math.random()<.3+.65*k}
-      const inMy=e.obj&&Math.hypot(e.x-e.obj.x,e.y-e.obj.y)<e.obj.r-8,tgIn=e.obj&&Math.hypot(tg.x-e.obj.x,tg.y-e.obj.y)<e.obj.r+50,hold=inMy&&!tgIn&&(e.obj.own!==e.team||Math.abs(e.obj.p)<1),busy=(dz&&e.dzGo)||e.fb>0||e.swim;
+      const inMy=e.obj&&Math.hypot(e.x-e.obj.x,e.y-e.obj.y)<e.obj.r-8,tgIn=e.obj&&Math.hypot(tg.x-e.obj.x,tg.y-e.obj.y)<e.obj.r+50,hold=inMy&&!tgIn&&(e.obj.own!==e.team||Math.abs(e.obj.p)<1),busy=(dz&&e.dzGo)||e.fb>0||e.swim||e.rollT>0||e.parryT>0;
+      if(!busy&&!e.swim&&e.rv.dashCd<=0&&d>reach*1.6&&d<340&&Math.random()<dt*(.8+1.6*Math.min(1,k))&&czLos(e.x,e.y,tg.x,tg.y,8)){const q=a+rnd(-.4,.4);e.kx+=Math.cos(q)*560;e.ky+=Math.sin(q)*560;e.rv.dashCd=rnd(2.2,3.8)*(1.25-.45*Math.min(1,k));e.rollT=.22;e.rv.inv=Math.max(e.rv.inv,.12);e.cd=Math.min(e.cd,.22);part(e.x,e.y,8,'#cfc8b8',200,.35,3);sfx(900,.1,'sine',.03,-600)}
       if(dz&&e.dzGo)mv(e,Math.atan2(e.y-dz.y,e.x-dz.x),sp*1.2,dt);
-      else if(e.fb>0){e.fb-=dt;let m=null,md=1e9;for(const q of e.near||[]){const dd=Math.hypot(q.x-e.x,q.y-e.y);if(dd>110&&dd<md){md=dd;m=q}}if(m)czGo(e,m.x,m.y,sp,dt);else czGo(e,czBaseX(e.team),AH/2,sp,dt)}
+      else if(e.fb>0){if(!e.fbD&&e.rv.dashCd<=0&&!e.swim){e.fbD=1;const q=a+PI+rnd(-.5,.5);e.kx+=Math.cos(q)*560;e.ky+=Math.sin(q)*560;e.rv.dashCd=2.5;e.rollT=.22}e.fb-=dt;if(e.fb<=0)e.fbD=0;let m=null,md=1e9;for(const q of e.near||[]){const dd=Math.hypot(q.x-e.x,q.y-e.y);if(dd>110&&dd<md){md=dd;m=q}}if(m)czGo(e,m.x,m.y,sp,dt);else czGo(e,czBaseX(e.team),AH/2,sp,dt)}
       else if(hold){if(d<reach*.45)mv(e,a+PI,sp*.6,dt);else if(d<reach*1.05)mv(e,a+PI/2*e.dir,sp*.45,dt);else{const hx=e.obj.x+e.ox,hy=e.obj.y+e.oy;if(Math.hypot(hx-e.x,hy-e.y)>14)czGo(e,hx,hy,sp*.6,dt)}}
       else if(d>reach*.85)czGo(e,tg.x,tg.y,sp,dt);else if(d<reach*.45)mv(e,a+PI,sp*.6,dt);else mv(e,a+PI/2*e.dir,sp*.45,dt);if(Math.random()<dt*.6)e.dir*=-1;
       if(d<reach*1.4&&(tg===P?!!P.whiff:tg.state==='recover'))e.cd=Math.min(e.cd,.12+.3*(1-k));
       if(opp.filter(o=>Math.hypot(o.x-tg.x,o.y-tg.y)<100).length>=2)e.rv.art-=dt;
-      if(busy)e.cd=Math.max(e.cd,.15);else e.cd-=dt;e.rv.art=(e.rv.art===undefined?rnd(5,11):e.rv.art)-dt;if(e.rv.art<=0&&d<240&&!busy){e.rv.art=rnd(11,16)*(1.3-.5*k);setS(e,'wind');e.aim=a;e.unb=true;e.lunge=false;e.sN=0;e.artC={x:tg.x,y:tg.y};e.dur=.9-.2*k;crestStamp(e.rv.el,tg.x,tg.y,100,e.dur+.35);text(e.x,e.y-e.r-30,ELEM[e.rv.el].h+' · '+ELEM[e.rv.el].n.toUpperCase(),ELEM[e.rv.el].col,true);tone(ally?660:330,.3,'sine',.035,ally?990:220)}
-      else if(e.cd<=0&&d<reach*1.7&&!busy){setS(e,'wind');e.aim=a;e.unb=false;e.lunge=d>reach*.9;e.dur=(.44-.17*k)*W.wind*rnd(.85,1.25);e.sN=Math.max(1,1+(Math.random()<.3+.45*k?1:0)+(k>.6&&Math.random()<.4?1:0)+(W.cuts||0))}}
+      if(busy)e.cd=Math.max(e.cd,.15);else e.cd-=dt;e.rv.art=(e.rv.art===undefined?rnd(5,11):e.rv.art)-dt;if(e.rv.art<=0&&d<240&&!busy){e.rv.art=rnd(11,16)*(1.3-.5*k);setS(e,'wind');e.wid=(e.wid||0)+1;e.aim=a;e.unb=true;e.lunge=false;e.sN=0;e.artC={x:tg.x,y:tg.y};e.dur=.9-.2*k;crestStamp(e.rv.el,tg.x,tg.y,100,e.dur+.35);text(e.x,e.y-e.r-30,ELEM[e.rv.el].h+' · '+ELEM[e.rv.el].n.toUpperCase(),ELEM[e.rv.el].col,true);tone(ally?660:330,.3,'sine',.035,ally?990:220)}
+      else if(e.cd<=0&&d<reach*1.7&&!busy){setS(e,'wind');e.wid=(e.wid||0)+1;e.aim=a;e.unb=false;e.lunge=d>reach*.9;e.dur=(.44-.17*k)*W.wind*rnd(.85,1.25)*(e.focus>0?.6:1);e.sN=Math.max(1,1+(Math.random()<.3+.45*k?1:0)+(k>.6&&Math.random()<.4?1:0)+(W.cuts||0))}}
     else if(e.obj){const tx=e.obj.x+e.ox,ty=e.obj.y+e.oy,d=Math.hypot(tx-e.x,ty-e.y);if(d>14)e.facing=czGo(e,tx,ty,sp*(d>60?1:.5),dt)}}}
   else if(e.state==='wind'){if(czAlive(e.tg)&&e.t<e.dur-.14)e.aim=Math.atan2(e.tg.y-e.y,e.tg.x-e.x);e.facing=e.aim;if(e.t>=e.dur){if(e.artC)czArt(e,ally,opp);else czCut(e,ally,opp,reach)}}
   else if(e.t>=(e.rec||.4))setS(e,'chase');
   e.x=clamp(e.x,22,AW-22);e.y=clamp(e.y,22,AH-22)}
 function czCut(e,ally,opp,reach){const C=G.cz,D=ally?Math.max(1,C.D-1):C.D,k=ally?(D-1)/9:Math.min(1.2,(D-1)/9*1.15+.05),W=e.rv.W,a=e.aim,ux=Math.cos(a),uy=Math.sin(a),arc=Math.min(TAU,W.arc*1.9);if(e.lunge){e.kx+=ux*320;e.ky+=uy*320}
   slashes.push(ally?{x:e.x,y:e.y,ang:a,arc,range:reach*1.12,t:0,life:.24,el:e.rv.el,gc:ELEM[e.rv.el].hex,inr:.45}:{x:e.x,y:e.y,ang:a,arc,range:reach*1.12,t:0,life:.2,foe:true});sfx(ally?640:420,.08,'triangle',.035,-250);
-  const fx=e.x+ux*(e.lunge?40:0),fy=e.y+uy*(e.lunge?40:0);
-  for(const o of opp){const d=Math.hypot(o.x-fx,o.y-fy);if(d>reach+(o.r||13)+6||(d>o.r+10&&Math.abs(angDiff(Math.atan2(o.y-fy,o.x-fx),a))>W.arc)||!czLos(e.x,e.y,o.x,o.y,5))continue;const dm=(o===P?9+1.7*D:9+1.2*D)*W.dmg*(TER.length&&gh(e.x,e.y)-gh(o.x,o.y)>=10?1.15:1);
+  const fx=e.x+ux*(e.lunge?40:0),fy=e.y+uy*(e.lunge?40:0);let parried=false;
+  for(const o of opp){const d=Math.hypot(o.x-fx,o.y-fy);if(d>reach+(o.r||13)+6||(d>o.r+10&&Math.abs(angDiff(Math.atan2(o.y-fy,o.x-fx),a))>W.arc)||!czLos(e.x,e.y,o.x,o.y,5))continue;
+    if(o!==P&&o.rv&&o.rv.inv>0){if(!(o.evTx>G.time)){o.evTx=G.time+.4;text(o.x,o.y-o.r-30,'회피 · EVADED','#cfe2ff')}continue}
+    if(o!==P&&o.rv&&o.rv.guard>0&&Math.abs(angDiff(o.facing,a+PI))<1.4){czParried(e,o);parried=true;continue}
+    const dm=(e.rip||1)*(e.focus>0?1.3:1)*(o===P?9+1.7*D:9+1.2*D)*W.dmg*(TER.length&&gh(e.x,e.y)-gh(o.x,o.y)>=10?1.15:1);
     let dq=dm;if(o!==P&&o.state==='chase'&&!(o.flinch>0)&&!o.ret&&Math.abs(angDiff(o.facing,a+PI))<1.3&&Math.random()<.08+.3*k){dq*=.25;text(o.x,o.y-o.r-24,'막음 · BLOCKED','#e9dcc3');part(o.x,o.y,6,'#fff3c0',220,.25,3);sfx(1500,.06,'square',.03,-500);o.cd=Math.min(o.cd,.2)}
     if(o===P)strikePlayer(e,dm,{ang:a});else if(ally)hitEnemy(o,dq,a,{kb:150,ally:true,by:e.row,col:'#9fd0ff'});else czHurt(o,dq,a,e)}
-  e.sN--;if(e.sN>0){setS(e,'wind');e.dur=(.22-.05*k)*W.wind;e.lunge=false}else{setS(e,'recover');e.rec=.5-.18*k;e.cd=rnd(.45,1.1)*(1.4-.6*k)}}
+  e.rip=0;e.sN--;if(parried){setS(e,'recover');e.rec=.75;e.sN=0}else if(e.sN>0){setS(e,'wind');e.wid=(e.wid||0)+1;e.dur=(.22-.05*k)*W.wind*(e.focus>0?.6:1);e.lunge=false}else{setS(e,'recover');e.rec=.5-.18*k;e.cd=rnd(.45,1.1)*(1.4-.6*k)}}
 function czHurt(a,dmg,ang,src){if(a.dead)return;czDmg(src&&src.row,Math.min(dmg,Math.max(0,a.hp)),a);a.hp-=dmg;a.flash=.12;a.kx+=Math.cos(ang)*170;a.ky+=Math.sin(ang)*170;text(a.x+rnd(-8,8),a.y-a.r-6,''+Math.round(dmg),'#ff9d9d');part(a.x,a.y,5,'#b10f22',200,.4,3);
   a.poise=(a.poise===undefined?26:a.poise)-dmg;if(a.poise<=0){a.poise=26;if(a.state==='wind'&&a.dur-a.t>.22){setS(a,'recover');a.rec=.25}a.flinch=Math.max(a.flinch||0,.18)}
   if(a.hp<=0){a.dead=true;part(a.x,a.y,20,'#8d0c1c',300,.7,4);deathSnd(false);G.cz.sc[1]+=4;G.cz.res.push({team:1,t:6,i:a.slot});if(src&&src.row)src.row.k++;if(a.row)a.row.f++;if(src&&src.row&&a.row)czFeed({a:src.row,b:a.row});text(a.x,a.y-40,'아군 쓰러짐 · ALLY DOWN','#9fd0ff')}}
 function czDied(e){const C=G.cz;if(!C||e.team!==2)return;if(!C.over){(e.lastBy||C.rows[1][0]).k++;if(e.row){e.row.f++;czFeed({a:e.lastBy||C.rows[1][0],b:e.row})}}C.sc[0]+=4;C.res.push({team:2,t:6,i:e.slot})}
 function czPlayerOut(){const C=G.cz,p=P;C.sc[1]+=4;if(!C.over){C.rows[1][0].f++;if(p.lastBy){p.lastBy.k++;czFeed({a:p.lastBy,b:C.rows[1][0]})}}p.lastBy=null;p.hp=p.maxHp;p.st=p.maxSt;p.x=czBaseX(1);p.y=AH/2;p._wx=p.x;p._wy=p.y;p.vx=p.vy=0;C.pHold=4;if(p.down)p.down.hold=true;G.banner={text:'쓰러짐 · FALLEN',sub:'You rise at your banner in a few seconds',t:0}}
-function czTick(dt){const C=G.cz;if(!C||G.state!=='play')return;for(const f of C.feed)f.t+=dt;C.feed=C.feed.filter(f=>f.t<6);
+function czTick(dt,adtA){const C=G.cz;if(!C||G.state!=='play')return;for(const f of C.feed)f.t+=dt;C.feed=C.feed.filter(f=>f.t<6);
   if(C.pre>0){const s0=Math.ceil(C.pre);C.pre-=dt;if(C.pre<=0){callout('개전','#ffd34d');sfx(220,.5,'sawtooth',.07,440);noise(.3,.1,400);G.shake=Math.max(G.shake,6)}else if(Math.ceil(C.pre)!==s0&&C.pre<3)sfx(520,.12,'triangle',.05,-100);return}C.t+=dt;if(C.auto)czAuto();C.planT=(C.planT||0)-dt;if(C.planT<=0&&!C.over){C.planT=1;czPlan(1);czPlan(2)}
   if(C.pHold>0){C.pHold-=dt;if(C.pHold<=0&&P.down){P.down.hold=false}}
   for(const r of C.res){r.t-=dt;if(r.t<=0){czMake(r.team,r.i||0);r.done=true}}C.res=C.res.filter(r=>!r.done);
   // allies: the same bot, ticked here since they are not in enemies
-  for(const a of allies){if(a.dead)continue;a.flash=Math.max(0,a.flash-dt);a.x+=a.kx*dt;a.y+=a.ky*dt;resolve(a,Math.min(a.r,30));const f=Math.pow(.003,dt);a.kx*=f;a.ky*=f;if(a.flinch>0){a.flinch-=dt;continue}a.t+=dt;if(!C.over)czBot(a,dt,true)}
+  for(const a of allies){if(a.dead)continue;const dt0=dt;dt=adtA||dt;a.flash=Math.max(0,a.flash-dt);a.x+=a.kx*dt;a.y+=a.ky*dt;resolve(a,Math.min(a.r,30));const f=Math.pow(.003,dt);a.kx*=f;a.ky*=f;if(a.flinch>0){a.flinch-=dt;continue}a.t+=dt;if(!C.over)czBot(a,dt,true);dt=dt0}
   allies=allies.filter(a=>!a.dead);
   {const all=allies.concat(enemies.filter(e=>!e.dead));for(const a of allies){for(const b of all){if(a===b)continue;const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.01,m=a.r+b.r+2;if(d<m){const q=(m-d)/2;a.x-=dx/d*q;a.y-=dy/d*q;if(!b.ally){b.x+=dx/d*q;b.y+=dy/d*q}}}const dx=P.x-a.x,dy=P.y-a.y,d=Math.hypot(dx,dy)||.01,m=a.r+P.r+2;if(d<m){a.x-=dx/d*(m-d);a.y-=dy/d*(m-d)}}}
   if(C.over){C.overT=(C.overT||0)+dt;if(C.overT>3.2&&!C.shown){C.shown=true;czResult()}return}
@@ -4692,7 +4727,7 @@ function czNm(r){return r.me?'You':(r.nm.split(' · ')[1]||r.nm)}
 function czFeed(o){const C=G.cz;if(!C||C.over)return;o.t=0;C.feed.push(o);if(C.feed.length>5)C.feed.shift()}
 // a bot's element art: a crest blooms where its target stands, and a beat later the ground there erupts (dodge only for the hunter)
 function czArt(e,ally,opp){const C=G.cz,D=ally?Math.max(1,C.D-1):C.D,c=e.artC,E=ELEM[e.rv.el];e.artC=null;e.unb=false;fxCol(c.x,c.y,42,180,E.dim,E.hex,.65,true);part(c.x,c.y,16,E.col,280,.6,4);scar({kind:'scorch',x:c.x,y:c.y,r:46,life:10});elSfx(e.rv.el,false,.5);G.shake=Math.max(G.shake,4);
-  for(const o of opp){const d=Math.hypot(o.x-c.x,o.y-c.y);if(d>100+(o.r||13))continue;const a=Math.atan2(o.y-c.y,o.x-c.x);if(o===P)strikePlayer(e,16+2.5*D,{unblock:true,ang:a});else if(ally)hitEnemy(o,17+2.2*D,a,{kb:260,ally:true,by:e.row,gb:true,col:E.col});else czHurt(o,17+2.2*D,a,e)}
+  for(const o of opp){const d=Math.hypot(o.x-c.x,o.y-c.y);if(d>100+(o.r||13)||(o!==P&&o.rv&&o.rv.inv>0))continue;const a=Math.atan2(o.y-c.y,o.x-c.x);if(o===P)strikePlayer(e,16+2.5*D,{unblock:true,ang:a});else if(ally)hitEnemy(o,17+2.2*D,a,{kb:260,ally:true,by:e.row,gb:true,col:E.col});else czHurt(o,17+2.2*D,a,e)}
   setS(e,'recover');e.rec=.55;e.cd=rnd(.5,1)}
 function czDmg(row,d,tgt){const C=G.cz;if(!C||C.over||!(d>0))return;row=row||C.rows[1][0];row.dmg+=d;if(tgt){tgt.lastBy=row;const tr=tgt===P?C.rows[1][0]:tgt.row;if(tr)tr.tk+=d}}
 function czResult(){const C=G.cz;G.czRe={n:C.n,D:C.D,map:C.mapSel};G.state='dead';const R=C.rows,me=R[1][0];me.el=P.cur||me.el;me.wp=WSEL;const all=R[1].concat(R[2]).filter(Boolean),mx=Math.max(1,...all.map(r=>r.dmg)),val=r=>r.dmg+70*r.k+90*r.cap+2*r.zt-25*r.f;let mvp=all[0];for(const r of all)if(val(r)>val(mvp))mvp=r;
@@ -4786,6 +4821,8 @@ function czHUD(){const C=G.cz;if(!C||!P)return;ctx.save();
   ctx.textAlign='center';ctx.font='700 10px "Gowun Batang",Georgia,serif';ctx.fillStyle='#e9dcc3';{const left=Math.max(0,C.limit-C.t),ot=C.t>=C.limit;ctx.fillStyle=ot?'#ff9aa4':left<60?'#ffd34d':'#e9dcc3';ctx.fillText((ot?'연장 · OVERTIME':Math.floor(left/60)+':'+('0'+Math.floor(left%60)).slice(-2))+'  ·  first to '+Math.round(C.goal)+'  ·  '+C.n+' v '+C.n,cx,y0+34)}
   {let y=120;ctx.textBaseline='middle';ctx.font='700 13px "Gowun Batang",Georgia,serif';ctx.textAlign='left';const TC=['','#8fbaff','#ff8a96'];for(const f of C.feed){ctx.globalAlpha=clamp(6-f.t,0,1)*clamp(f.t/.15,0,1);ctx.fillStyle='rgba(8,6,10,.5)';ctx.fillRect(8,y-10,230,20);ctx.fillStyle=f.zone?['','#3a7cff','#e0344c'][f.own]:['','#3a7cff','#e0344c'][f.a.team];ctx.fillRect(8,y-10,3,20);let x=18;const seg=(t,c)=>{ctx.lineWidth=3;ctx.strokeStyle='rgba(8,6,10,.85)';ctx.strokeText(t,x,y);ctx.fillStyle=c;ctx.fillText(t,x,y);x+=ctx.measureText(t).width};
       if(f.zone){seg('◆ '+f.zone+'  ',TC[f.own]);seg(f.own===1?'taken by Blue':'taken by Red','#e9dcc3')}else{seg(czNm(f.a),TC[f.a.team]);seg('  ▸  ','#e9dcc3');seg(czNm(f.b),TC[f.b.team])}y+=23}ctx.globalAlpha=1;ctx.textAlign='center'}
+  for(const e of allies.concat(enemies)){if(!e.cz||e.dead||!(e.focus>0))continue;const[x,y]=proj(e.x,22,e.y),k=Math.min(1,e.focus/.3);clockFace(x,y,30,G.time*-7,.75*k,1,'#ffd34d','#c9a35a',-1,false)}
+  for(const e of allies.concat(enemies)){if(!e.cz||e.dead||!(e.parryT>0))continue;const[x,y]=proj(e.x+Math.cos(e.facing)*16,24,e.y+Math.sin(e.facing)*16);ctx.globalAlpha=Math.min(1,e.parryT*5);ctx.strokeStyle='#e8f2ff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,13,0,TAU);ctx.stroke();ctx.globalAlpha=1}
   for(const e of allies.concat(enemies)){if(!e.cz||e.dead||!e.artC||e.state!=='wind')continue;const c=e.artC,[cx,cy]=proj(c.x,1,c.y),[rx]=proj(c.x+100,1,c.y),[,ry]=proj(c.x,1,c.y+100),RX=Math.abs(rx-cx),RY=Math.abs(ry-cy),k=clamp(e.t/e.dur,0,1),col=e.ally?'#8fbaff':'#c58cff';
     ctx.globalAlpha=e.ally?.35:.8;ctx.fillStyle=e.ally?'rgba(90,150,255,.08)':'rgba(170,90,255,.14)';ctx.beginPath();ctx.ellipse(cx,cy,RX,RY,0,0,TAU);ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=2;ctx.stroke();ctx.lineWidth=3;ctx.strokeStyle=k>.75?'#fff':col;ctx.beginPath();ctx.ellipse(cx,cy,RX*(1-k)+2,RY*(1-k)+1,0,0,TAU);ctx.stroke();ctx.globalAlpha=1}
   if(C.pre>0&&C.pre<3.05){const n=Math.ceil(C.pre),f=n-C.pre,sz=Math.min(W,H)*.26*(1.35-.35*Math.min(1,f*4));ctx.save();ctx.globalAlpha=clamp(1.15-f,0,1);ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=(sz|0)+'px "Nanum Brush Script","Gowun Batang",serif';ctx.lineJoin='round';ctx.lineWidth=sz*.07;ctx.strokeStyle='#07040a';ctx.strokeText(''+n,W/2,H*.6);ctx.fillStyle='#f3ead8';ctx.fillText(''+n,W/2,H*.6);
