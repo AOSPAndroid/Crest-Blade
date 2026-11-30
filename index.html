@@ -728,6 +728,9 @@ function callout(txt,col){G.call={txt,col:col||'#f6ead2',t:0}}
 function buzz(ms){try{if(touchMode&&navigator.vibrate)navigator.vibrate(ms)}catch(e){}}
 function pickTarget(dir,maxD){let b=null,bs=1e9;for(const e of enemies){if(e.spawn>0||e.dead)continue;const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy)-e.r;if(d>maxD)continue;
   let sc=d;if(dir!==null)sc-=Math.cos(angDiff(Math.atan2(dy,dx),dir))*110;if(e.stagger>0)sc-=40;if(e===P.tgt)sc-=25;if(sc<bs){bs=sc;b=e}}return b}
+// auto target without a mouse: only a foe close by and roughly ahead (the stick's direction, else the facing); one hugging the hunter may be off to the side
+function autoTgt(dir,moving){let b=null,bs=1e9;const R=moving?150:125;for(const e of enemies){if(e.spawn>0||e.dead)continue;const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy)-e.r;if(d>R)continue;
+  const da=Math.abs(angDiff(Math.atan2(dy,dx),dir)),cone=d<40?1.6:d<80?1:.7;if(da>cone)continue;let sc=d+da*90;if(e.stagger>0)sc-=30;if(e===P.tgt)sc-=20;if(sc<bs){bs=sc;b=e}}return b}
 function execTarget(){let b=null,bd=1e9;for(const e of enemies){if(e.spawn>0||e.dead||e.stagger<=0||e.air>0)continue;const d=Math.hypot(e.x-P.x,e.y-P.y)-e.r;if(d<78&&d<bd){bd=d;b=e}}return b}
 function nearest(maxD){let b=null,bd=maxD;for(const e of enemies){if(e.spawn>0||e.dead)continue;const d=Math.hypot(e.x-P.x,e.y-P.y)-e.r;if(d<bd){bd=d;b=e}}return b}
 
@@ -758,7 +761,7 @@ function updPlayer(dt){const p=P;if(p.down){downTick(dt);return}comboTick(dt);
   const ml=Math.hypot(mx,my);if(ml>1){mx/=ml;my/=ml}const moving=ml>.15;if(!moving){mx=0;my=0}
   let aim=p.facing;
   if(inp.mouseAim){aim=Math.atan2(inp.wy-p.y,inp.wx-p.x);const t=pickTarget(aim,125);p.tgt=null;if(t){const ta=Math.atan2(t.y-p.y,t.x-p.x);if(Math.abs(angDiff(ta,aim))<.4){aim=ta;p.tgt=t}}}
-  else{const L=touchMode?lockFoe():null,t=L&&Math.hypot(L.x-p.x,L.y-p.y)-L.r<300?L:pickTarget(moving?Math.atan2(my,mx):null,260);p.tgt=t;if(t)aim=Math.atan2(t.y-p.y,t.x-p.x);else if(moving)aim=Math.atan2(my,mx)}
+  else{const L=touchMode?lockFoe():null,t=L&&Math.hypot(L.x-p.x,L.y-p.y)-L.r<300?L:autoTgt(moving?Math.atan2(my,mx):p.facing,moving);p.tgt=t;if(t)aim=Math.atan2(t.y-p.y,t.x-p.x);else if(moving)aim=Math.atan2(my,mx)}
   const tryDodge=()=>{if(p.bufD<=0)return false;p.bufD=0;const stp=!!(p.seq&&p.seq!=='x'&&!p.swim),cost=stp?10:p.dodgeCost;if(p.st<cost){p.stFlash=.35;sfx(120,.08,'square',.04);return false}
     duelHab('dod');p.stepD=stp;p.state='dodge';p.t=0;p.st-=cost;p.stDelay=stp?.4:.7;if(p.st<=0&&!(p.wind>0)){p.wind=1.2;p.stFlash=.5}p.iframes=Math.max(p.iframes,p.batForm?.4:stp?.22:.3);p.dHit=new Set();p.perfectUsed=false;p.from={x:p.x,y:p.y};seqPush('d');
     if(moving){const l=Math.hypot(mx,my);p.dx=mx/l;p.dy=my/l}else if(stp){p.stepS=-(p.stepS||1);const q=aim+p.stepS*1.05;p.dx=Math.cos(q);p.dy=Math.sin(q)}else{p.dx=-Math.cos(p.facing);p.dy=-Math.sin(p.facing)}
@@ -4825,7 +4828,7 @@ function czRender(){const C=G.cz;if(!C||!C.base){if(czSet)czSet.g.visible=false;
     const k=Math.abs(z.p),side=z.own||(z.p>0?1:z.p<0?2:0),tc=side===1?0x2a55b8:side===2?0xa81c2e:0x8a8270;_lvC.setHex(0x8a8270);Z.pm.color.copy(_lvC).lerp(_lvC.clone().setHex(tc),z.own?1:k);
     for(let j=0;j<4;j++){const a=PI/4+j*PI/2,x=Math.cos(a)*(z.r+16),y=Math.sin(a)*(z.r+16),[pl,fn]=Z.poles[j],pn=Z.pens[j];pl.position.set(x,46,y);fn.position.set(x,94,y);pn.position.set(x,34+48*(z.own?1:k),y);pn.rotation.y=.5+Math.sin(tm*2.2+j*1.7+i)*.3;pn.scale.x=.9+.1*Math.sin(tm*5+j)}}
   for(const t of[1,2]){const b=o.b[t],B=C.base[t];b.cr.material.map=czBaseTex(t);b.cr.position.set(B.x,.45,B.y);b.cr.scale.setScalar(200);b.rk.position.set(B.rack.x,0,B.rack.y);b.wl.position.set(B.well.x,0,B.well.y);b.ring.scale.setScalar(60+8*Math.sin(tm*2));b.ring.material.opacity=.35+.15*Math.sin(tm*2);b.wt.material.color.setHex(t===1?0x2fae7c:0x8a3a4a)}}
-function touchAimHUD(){if(!touchMode||!P||G.state!=='play'||P.hp<=0)return;const L=lockFoe(),e=L||P.tgt||aimFoe(420);
+function touchAimHUD(){if(!touchMode||!P||G.state!=='play'||P.hp<=0)return;const L=lockFoe(),e=L||P.tgt;
   if(e){const[x,y]=proj(e.x,1,e.y),r=(e.r||14)*1.5+6,t=G.time*(L?1.2:2.2);ctx.save();ctx.translate(x,y);ctx.scale(1,.52);ctx.rotate(t);ctx.strokeStyle=L?'rgba(255,70,90,.95)':'rgba(255,236,200,.85)';ctx.lineWidth=L?3.5:2.5;for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(0,0,r,i*PI/2+.25,i*PI/2+PI/2-.25);ctx.stroke()}ctx.restore();
     if(L){const[hx,hy]=proj(e.x,(e.r||14)*3.4+26,e.y),b=Math.sin(G.time*5)*2;ctx.save();ctx.translate(hx,hy+b);ctx.fillStyle='#ff3048';ctx.strokeStyle='#1a0a0c';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,8);ctx.lineTo(-7,-3);ctx.lineTo(7,-3);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}}
   const d=inp.drag,v=dragV();if(d&&!d.up&&A.act){ring(d.ox,d.oy,46,'#f1ead6',2,.3);const l=Math.hypot(d.dx,d.dy),k=Math.min(1,46/(l||1));ctx.globalAlpha=.55;circ(d.ox+d.dx*k,d.oy+d.dy*k,14,artCol());ctx.globalAlpha=1;
