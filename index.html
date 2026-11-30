@@ -398,6 +398,7 @@ button.ghost:focus-visible{outline:2px solid var(--red);outline-offset:3px}
     <b>이동 Move</b><span><i id="kMove" style="font-style:normal">WASD</i> / left-side stick</span>
     <b>터치 Touch</b><span>Left thumb: the stick appears where you touch. Right thumb: slide between buttons without lifting. Tap a foe to lock on (tap it again to let go); attacks and arts then turn to it. Press ARTS or an art slot and drag to aim the art, farther for a longer throw, and let go to cast. A dark sweep on a button is its rest; a dimmed button cannot be paid for yet. Button size is in the pause menu.</span>
     <b>참 Attack</b><span>Click or J. Tap ×5: cut, cut, sweep, rising launch, moonfall slam. Hold on a cut to add its finisher.</span>
+    <b>박자 Beat</b><span>Strike on the beat: press attack once for each cut, after the last one lands. A cut on the beat hits 15% harder and gives back more stamina (gold sparks). Pressing during the swing, or several times in one, is mashing: the next cut is slower, weaker, costs much more stamina and gives none back, so a masher runs out of breath in a few seconds.</span>
     <b>연계 Combos</b><span>Juggle launched foes, slam them down to daze, then execute. Mixing moves raises your rank (정 → 극) for more damage and blood. Full move list in the pause menu.</span>
     <b>피 Dodge</b><span>Space. Attack out of a roll for a dash slash. Dodge at the last instant for slow-time, then attack to counter.</span>
     <b>막 Parry</b><span>Right-click or K. Face the blow. Whiffed parries shrink the window. Slashes cut talismans. Keep it held to guard: blows you can parry are blocked for stamina instead of health, with no reward, and a blow you cannot afford breaks the guard. Purple blows still go through.</span>
@@ -744,7 +745,7 @@ const LAUNCH={id:'rise',w:.08,a:.09,r:.24,dmg:16,arc:1.8,range:86,lunge:70,int:t
   WHIRL={id:'whirl',w:.08,a:.3,r:.34,dmg:13,multi:3,arc:TAU,range:102,lunge:40,fin:true,spin:true,turns:2,kb:200,sty:8,stop:.04,branch:true,nm:'선풍 · WHIRLWIND'},
   GSLAM={id:'gslam',w:.2,a:.08,r:.42,dmg:38,arc:TAU,range:135,off:40,lunge:70,fin:true,slam:true,spike:true,big:true,kb:380,sty:10,stop:.12,branch:true,nm:'대낙월 · GREAT MOONFALL'};
 function updPlayer(dt){const p=P;if(p.down){downTick(dt);return}comboTick(dt);
-  if(inp.pA){p.bufA=.3;inp.pA=false;p.holdT=0}
+  if(inp.pA){if(p.state==='attack'&&p.atk){p.aPress=(p.aPress||0)+(p.t<p.atk.w?2:1)}p.bufA=.3;inp.pA=false;p.holdT=0}
   if(inp.pD){p.bufD=.18;inp.pD=false}
   if(inp.pP){p.bufP=.12;inp.pP=false}
   if(inp.pR){p.bufR=.2;inp.pR=false}
@@ -774,7 +775,7 @@ function updPlayer(dt){const p=P;if(p.down){downTick(dt);return}comboTick(dt);
   const startExec=e=>{p.state='exec';p.t=0;p.exT=e;p.exDone=false;p.iframes=Math.max(p.iframes,.6);p.facing=Math.atan2(e.y-p.y,e.x-p.x);p.vx=p.vy=0;sfx(140,.3,'sawtooth',.06,200)};
   const tryArt=()=>{if(p.bufR<=0)return false;p.bufR=0;if(windedNo())return false;if(p.blood<p.artCost){sfx(120,.08,'square',.04);return false}stSpend(16);
     style('art',7);p.artFx=false;slashes.push({x:p.x,y:p.y,ang:aim,heavy:true,range:330,wide:34,t:0,life:.5,el:p.cur,crit:true});callout('혈월참',p.cur?ELEM[p.cur].col:'#ff5a70');p.blood-=p.artCost;p.state='art';p.t=0;p.facing=aim;p.artHit=new Set();crestStamp('blood',p.x,p.y,90,1.1);blades.push({kind:'moon',x:p.x+Math.cos(aim)*150,y:p.y+Math.sin(aim)*150,L:230,t:0,life:.95});scar({kind:'gash',x:p.x,y:p.y,a:aim,len:320,r:4,life:6});p.iframes=.6;heal(4);G.shake=8;sfx(200,.35,'sawtooth',.08,600);return true};
-  const startAttack=(kind,lvl)=>{p.bufA=0;
+  const startAttack=(kind,lvl)=>{p.bufA=0;{const ch=p.state==='attack'&&kind==='light'&&p.atk;p.beat=ch?(p.aPress>=2?-1:1):0;p.aPress=0;beatFx(p)}
     if(kind!=='heavy'){const ex=execTarget();if(ex){startExec(ex);return}}
     p.state='attack';p.t=0;p.hitDone=false;p.facing=aim;p.whiff=false;p.atkHit=false;p.wChk=false;
     if(kind==='heavy'){p.seq='';const full=lvl>=1,pre=full&&p.chargeT<=.94;p.atk={id:'thrust',sty:pre?10:6,w:.06,a:.12,r:.36,dmg:(30+38*lvl)*(pre?1.5:1),arc:.85,range:full?140:124,lunge:full?240:210,heavy:true,full,precise:pre};
@@ -784,10 +785,10 @@ function updPlayer(dt){const p=P;if(p.down){downTick(dt);return}comboTick(dt);
     else if(kind==='launch'){p.atk=LAUNCH;p.ci=2;p.seq='x'}else if(kind==='whirl'){p.atk=WHIRL;p.ci=0;p.seq=''}else if(kind==='gslam'){p.atk=GSLAM;p.ci=0;p.seq=''}
     else if(p.ci===2&&p.idleT>=.2){p.atk=SPIN;p.ci=0;noise(.2,.06,1500)}
     else{p.atk=LIGHT[p.ci];p.ci=(p.ci+1)%5;if(p.ci===0)p.seq=''}
-    {const a=p.atk,c=(a.heavy?12:(a.fin||a.slam||a.launch)?8:kind==='dash'?7:3.6)*(.75+.25*(p.wp.dmg||1));p.tired=p.wind>0||p.st<c*.5;p.st=Math.max(0,p.st-c);p.stDelay=Math.max(p.stDelay,.36);
+    {const a=p.atk,c=(a.heavy?12:(a.fin||a.slam||a.launch)?8:kind==='dash'?7:3.6)*(.75+.25*(p.wp.dmg||1));p.tired=p.wind>0||p.st<c*.5;p.st=Math.max(0,p.st-c*(p.beat<0?1.6:1));p.stDelay=Math.max(p.stDelay,.36);
       if(p.st<=0&&!(p.wind>0)){p.wind=1.6;p.stFlash=.6;text(p.x,p.y-48,'숨참 · WINDED','#ffb070');sfx(140,.25,'sine',.05,-40)}}
     p.idleT=0;p.hitN=0;if(p.atk.nm)callout(p.atk.nm.split(' · ')[0],p.cur?ELEM[p.cur].col:'#f6ead2')};
-  p.t+=dt*(p.state==='attack'?(p.tired?.74:1)*p.atkSpd*p.wp.spd*(p.cur==='wind'?1+.08*p.el.wind:1)*(p.frenzyT>0?1+.15*p.frenzy:1):1);
+  p.t+=dt*(p.state==='attack'?(p.tired?.74:1)*(p.beat<0?.86:1)*p.atkSpd*p.wp.spd*(p.cur==='wind'?1+.08*p.el.wind:1)*(p.frenzyT>0?1+.15*p.frenzy:1):1);
   if(p.frenzyT>0)p.frenzyT-=dt;if(p.fam){p.famT-=dt;if(p.famT<=0){const e=nearest(240);if(e){p.famT=2/p.fam;bolt(p.x,p.y,34,e.x,e.y,20,'#ff5a70');hitEnemy(e,10*p.dmgMult,Math.atan2(e.y-p.y,e.x-p.x),{kb:0,col:'#ff5a70'});sfx(1300,.05,'square',.03,-600)}else p.famT=.3}}
   switch(p.state){
   case'idle':p.facing=p.swim&&moving?Math.atan2(my,mx):aim;p.vx=mx*235*swimSpeed();p.vy=my*235*swimSpeed();p.idleT+=dt;
@@ -884,7 +885,11 @@ function mkCard(r,fn){const b=document.createElement('button');b.className='card
   b.innerHTML='<span class="han">'+r.h+'</span><div><span class="nm">'+r.n+'</span><span class="ds">'+r.d+'</span></div>';b.addEventListener('click',fn);return b}
 let elemThen=null;
 function pickElem(then){elemThen=then||null;show('menu',false);show('story',false);show('dead',false);const c=$('ecards');c.innerHTML='';const P0=P;P=null;for(const k of EKC().concat(Object.keys(RARE)))c.appendChild(RARE[k]&&!RUNL[k]?lockCard(k):mkCard(elemCard(k),()=>{audioOn();show('elem',false);const th=elemThen;pickWeapon(()=>(th||newRun)(k))}));P=P0;show('elem',true)}
-function doHit(a0){const wq=P.wp,a=Object.assign({},a0,{arc:Math.min(TAU,a0.arc*wq.arc),range:a0.range*wq.range*(P.reach||1),dmg:a0.dmg*wq.dmg*(P.tired&&P.state==='attack'?.75:1),kb:a0.kb!==undefined?a0.kb*wq.kb:undefined}),p=P,crit=p.crit>0,k=p.cur,wl=k==='wind'?p.el.wind:0,R=a.range*(wl?1.12:1),ox=p.x+Math.cos(p.facing)*(a.off||0),oy=p.y+Math.sin(p.facing)*(a.off||0);let hit=false,airHit=false,hn=0,nBack=0;
+// beat: a chained cut pressed once, after the last cut landed, is on the beat (15% harder, more stamina back);
+// pressing during the wind-up or more than once in a swing is mashing (slower, 10% weaker, 60% more stamina, none back)
+function beatFx(p){if(p.beat>0){p.beatN=(p.beatN||0)+1;part(p.x+Math.cos(p.facing)*20,p.y+Math.sin(p.facing)*20,5,'#ffd877',160,.25,2.5);sfx(1760,.04,'sine',.025,200);if(p.beatN===3&&!(p.beatTx>G.time)){p.beatTx=G.time+4;text(p.x,p.y-50,'박자 · ON THE BEAT','#ffd877')}}
+  else if(p.beat<0){p.beatN=0;if(!(p.mashTx>G.time)){p.mashTx=G.time+3;text(p.x,p.y-50,'난타 · MASHING','#a9a29a')}}else p.beatN=0}
+function doHit(a0){const wq=P.wp,a=Object.assign({},a0,{arc:Math.min(TAU,a0.arc*wq.arc),range:a0.range*wq.range*(P.reach||1),dmg:a0.dmg*wq.dmg*(P.tired&&P.state==='attack'?.75:1)*(P.state==='attack'?P.beat>0?1.15:P.beat<0?.9:1:1),kb:a0.kb!==undefined?a0.kb*wq.kb:undefined}),p=P,crit=p.crit>0,k=p.cur,wl=k==='wind'?p.el.wind:0,R=a.range*(wl?1.12:1),ox=p.x+Math.cos(p.facing)*(a.off||0),oy=p.y+Math.sin(p.facing)*(a.off||0);let hit=false,airHit=false,hn=0,nBack=0;
   if(a0.heavy&&wq.charge&&!a0._c&&wq.charge(p,a0,a0.dmg*wq.dmg)){if(crit)p.crit=0;return}
   if(a.slam){rings.push({x:ox,y:oy,r:0,fx:true,t:0,max:R,col:k?ELEM[k].col:'#ffffff'});part(ox,oy,a.big?22:14,'#8a8478',a.big?320:240,.5,3.5);G.shake=Math.max(G.shake,a.big?13:8);if(a.big)G.zoom=Math.max(G.zoom,.5);noise(.22,.1,220);sfx(70,.25,'sine',.09,-20)}
   else swingFx(p,a,R,k,crit,wq);
@@ -902,7 +907,7 @@ function doHit(a0){const wq=P.wp,a=Object.assign({},a0,{arc:Math.min(TAU,a0.arc*
     if(d<R+8&&(d<30||Math.abs(angDiff(Math.atan2(dy,dx),p.facing))<a.arc/2)){s.life=0;cut++;part(s.x,s.y,8,'#f2d24a',200,.35,2.5)}}
   if(cut){text(p.x,p.y-34,'斬','#f2d24a',true);addBlood(2*cut);style('cut',3);sfx(1700,.08,'square',.04,-900)}
   if(hit&&!a0._echo){if(nBack){addBlood(1.5*nBack);style('back',6);lessonEv('back')}if(hn>=3){addBlood(1.2*(hn-2));style('herd',5);text(p.x,p.y-54,'몰아베기 · HERDED ×'+hn,'#ffd34d')}}
-  if(hit&&!p.atkHit&&!a0._echo&&p.state==='attack')p.st=Math.min(p.maxSt,p.st+2.4);if(hit)p.atkHit=true;
+  if(hit&&!p.atkHit&&!a0._echo&&p.state==='attack')p.st=Math.min(p.maxSt,p.st+(p.beat>0?3.4:p.beat<0?0:2.4));if(hit)p.atkHit=true;
   if(hit){p.combo++;p.comboT=3;if(p.thunder&&p.combo%10===0){const o=pickTarget(p.facing,300);if(o){bolt(o.x,o.y,340,o.x,o.y,0);hitEnemy(o,30*p.thunder*p.dmgMult,0,{kb:0,interrupt:true,col:'#ffe14a'});G.shake=Math.max(G.shake,8);sfx(1500,.12,'square',.06,-1200)}}style(a.id||'c',(a.sty||3)+(airHit?3:0));addBlood(a.precise?12:a.heavy?7:a.fin?4:1.2);G.stop=Math.max(G.stop,crit?.12:a.stop!==undefined?a.stop:(a.fin||a.heavy)?.07:.035);
     G.shake=Math.max(G.shake,crit?9:a.heavy?7:3);if(crit)p.crit=0;hitSnd(crit,airHit,wq)}
   if(k&&p.el[k]>=2&&(a.fin||a.heavy)&&(hit||a.slam)&&p.hitN>=(a.multi||1))elemBurst(ox,oy)
