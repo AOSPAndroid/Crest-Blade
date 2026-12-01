@@ -930,7 +930,7 @@ function hitEnemy(e,dmg,ang,o){if(e.dead)return;if(e.rv&&!o.dot&&rivalDefend(e,o
     if(o.launch){const up=e.air>0;if(!up)e.jug=0;else e.jug++;e.air=1;e.vz=up?Math.max(e.vz,o.launch*.6):o.launch;e.flinch=0;e.state='recover';e.t=0;e.rec=.3;e.unb=false;e.alpha=1;if(o.stagger&&!e.cz)e.stagger=Math.max(e.stagger,1.4);return}
     if(e.air>0){e.jug++;e.vz=Math.max(e.vz,210*Math.pow(.82,e.jug));return}}
   if(o.stagger){if(e.boss)posture(e,1);else if(e.cz)czPost(e);else{e.stagger=Math.max(e.stagger,o.staggerT||1.4);e.alpha=1;e.flinch=0}}
-  else if(!e.boss&&!stg){e.poise-=dmg;e.poiseT=1;
+  else if(!e.boss&&!stg&&!(e.cz&&!e.dummy&&e.rv&&czArmor(e,o))){e.poise-=dmg;e.poiseT=1;
     if(e.state==='wind'&&e.dur-e.t<.22&&!o.gb&&!o.crit&&!o.col&&!o.brk&&!e.dummy){if(!(e.holdTx>G.time)){e.holdTx=G.time+.6;text(e.x,e.y-e.r-22,'버팀 · HOLDS','#c9d2dc')}}
     else if(e.state!=='dash'&&(o.interrupt||e.poise<=0)){if(e.state==='wind'&&e.type!=='bat')text(e.x,e.y-e.r-22,'끊기 · BREAK','#9fd8ff');
       e.flinch=o.interrupt?.32:.18;e.pm=Math.min(3,e.pm*1.6);e.poise=e.poiseMax*e.pm;e.unb=false;e.alpha=Math.max(e.alpha,.6)}}
@@ -941,6 +941,12 @@ function doExec(e){if(!e||e.dead)return;const p=P;lessonEv('exec');if(p.rClone)a
   const dmg=e.boss?e.maxHp*.1:e.cz&&G.cz?e.maxHp*(.5-.022*G.cz.D)/(1.5+P.execBonus):e.hp+1;hitEnemy(e,dmg,p.facing,{crit:true,kb:e.boss?0:260});
   style('exec',14);heal(3+p.execBonus*16);addBlood(9);artCdCut(1);G.score+=25*G.night;p.combo++;p.comboT=3;
   if((e.boss||e.cz)&&!e.dead){e.stagger=0;e.posture=0;e.state='recover';e.t=0;e.rec=.6}}
+// break-out: a zone-control fighter hit again and again while it reels rolls free and cannot be flinched for a moment
+function czArmor(e,o){if(e.armT>G.time){if(!(e.armTx>G.time)){e.armTx=G.time+.5;text(e.x,e.y-e.r-22,'버팀 · HOLDS','#ffb36b')}return true}
+  if(o.gb||o.crit)return false;e.lockN=(e.lockT>G.time?e.lockN||0:0)+1;e.lockT=G.time+1.1;const k=Math.min(1,e.rv.k),need=Math.round(5-2.5*k);
+  if(e.lockN<need)return false;e.lockN=0;e.flinch=0;e.stagger=0;e.state='chase';e.t=0;e.armT=G.time+.9+.7*k;e.cd=Math.min(e.cd,.12+.25*(1-k));
+  const a=Math.atan2(e.y-P.y,e.x-P.x),d=Math.hypot(e.x-P.x,e.y-P.y);if(e.rv.rollCd>0||Math.random()<.5){if(d<120&&P.state!=='down'){P.vx-=Math.cos(a)*300;P.vy-=Math.sin(a)*300}rings.push({x:e.x,y:e.y,r:0,fx:true,t:0,max:90,col:'#ff8a5c'});part(e.x,e.y,14,'#ffb36b',300,.4,3)}
+  else czRoll(e,a,false,null,k);text(e.x,e.y-e.r-36,'탈출 · BREAK OUT','#ff8a5c',true);sfx(240,.2,'sawtooth',.06,500);G.shake=Math.max(G.shake,5);return true}
 function czPost(e){const D=G.cz?G.cz.D:5,need=D<=3?2:3;if(e.postT<G.time)e.posture=0;e.postT=G.time+6;e.posture=(e.posture||0)+1;e.alpha=1;sfx(300,.1,'square',.05);
   if(e.posture>=need){e.posture=0;e.stagger=Math.max(.9,1.6-.07*D);e.state='recover';e.t=0;e.rec=.3;text(e.x,e.y-50,'자세 붕괴 · BROKEN','#ffd34d',true);G.shake=10;noise(.3,.1,400)}
   else{e.flinch=Math.max(e.flinch||0,.3);e.state='recover';e.t=0;e.rec=.35;text(e.x,e.y-e.r-24,'흔들림 · SHAKEN','#ffd34d')}}
