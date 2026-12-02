@@ -2538,7 +2538,7 @@ function artHold(dt){const p=P,id=A.act;if(G.thold)G.tstop=Math.max(G.tstop,.05)
   else if(id==='cleave'){if(A.t>6)return artRelease()}}
 // Grand Art balance (measured on one held rival, full charge, whole life): Wind 259, Bolt 216, Fire 159, Moon 133, Venom 112, Snow 87, Light 86, Water 64, Wood 64, Darkness 63, Earth 48 before this table
 const GBAL={wind:.7,bolt:.82,fire:1,moon:1.1,venom:1.15,frost:1.65,light:1.6,water:2.8,wood:1.8,dark:1.8,earth:2.4};
-function artRelease(){const p=P,id=A.act,a=curArt();if(!id)return;A.act=null;A.cool=.6;
+function artRelease(){const p=P,id=A.act,a=curArt();if(!id)return;A.act=null;A.cool=.6;p.relT=G.time;p.relId=A.fa?'form':id;
   if(A.fa){const f=A.fa;A.fa=null;if(p.state==='form'||p.state==='exec'||p.state==='art'||p.state==='hurt'||p.state==='down')return;if(!spend(f.cost))return noBlood();const c=chargeOf(id);A.fpow=.85+.5*c;startForm(f.form);artCdSet(id,artCdOf(f));A.cool=f.form.dur+.45;if(c>=1)text(p.x,p.y-70,'충전 · FULL','#ffffff');return}
   artCdSet(id,ACD[id]||8);
   if(ART2[id]){A.tgt=null;if(p.blood<a.cost*(p.artMul||1)&&!(G.sandbox&&G.infBlood))A.cd[id]=0;if(spend(a.cost)){const c=clamp(A.t/1.2,0,1),[sx,sy]=id==='starfall'?aimPt(430,60):id==='legion'?aimPt(430,40):[p.x,p.y];crestStamp(id,sx,sy,id==='chain'?120+200*c:id==='starfall'?110+50*c:id==='legion'?95+45*c:130+40*c,1.3);ART2[id].cast(c)}else noBlood();return}
@@ -5156,6 +5156,14 @@ function buildPlayer(){OUTL=true;const g=new T.Group(),b=new T.Group(),mats=[],M
   const sh=new T.Mesh(new T.CylinderGeometry(22,22,26,18,1,true,PI/2-1.1,2.2),new T.MeshBasicMaterial({color:0xdff3ff,transparent:true,opacity:.6,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false}));sh.position.y=12;b.add(sh);
   const rg=decal(GEO.ring,0xffd34d,.8);rg.position.y=1.4;g.add(rg);
   OUTL=false;g.userData={L:WP.L,wg:sw.g,b,rl,R,rib,blade:sw.bl,bladeM,sh,rg,mats,ph:0,sp:0,lx:0,ly:0,yaw:0,deadT:0};return g}
+// held arts: the Cleave crouches into an iai draw, Time plants the blade, a form coils with the blade drawn back, the rest raise the blade before the face with a two-finger sign
+function castPose(Q,amt){const id=A.act,c=chargeOf(id),tr=c>=1?Math.sin(AT*40)*.02:0;
+  if(A.fa){Q.spine=[0,-.55-.15*c+tr,-.25-.1*c];Q.head=[0,.3,.1];Q.shR=[-.35,-.9-.2*c,.5];Q.elR=[0,0,.9];Q.hdR=[0,0,-1.5];Q.shL=[.35,.4,.9];Q.elL=[0,0,.7];if(amt<.05){lunge(Q,.9+.4*c);Q.dy=-1.8-1.2*c}return}
+  if(id==='cleave'){Q.spine=[0,.55+tr,-.38-.12*c];Q.head=[0,-.45,.25];Q.shR=[-.55,.95,.25];Q.elR=[0,0,1.5];Q.hdR=[0,0,-3];Q.shL=[.55,.75,.35];Q.elL=[0,0,1.25];if(amt<.05){lunge(Q,1.2);Q.dy=-2.4-.8*c}return}
+  if(id==='time'){Q.spine=[0,0,-.05];Q.head=[0,0,.15];Q.shR=[-.3,.35,.95];Q.elR=[0,0,.55];Q.hdR=[0,0,-1.75];Q.shL=[.3,-.35,.95];Q.elL=[0,0,.55];Q.dy=-.4;return}
+  Q.spine=[0,.12,-.02+tr];Q.head=[0,0,.05-.1*c];Q.shR=[-.5,.2,1.15+.35*c];Q.elR=[0,0,1.45];Q.hdR=[0,0,.3];Q.shL=[.35,-.7,1.3+.25*c];Q.elL=[0,0,1.75];Q.hdL=[0,0,-.4];if(amt<.05){Q.thL=[.08,0,.2];Q.thR=[-.08,0,-.15];Q.knL=Q.knR=[0,0,-.25-.15*c];Q.dy=-.8-.6*c}}
+// the cut that releases an art: from the raised guard across the body and through
+function relPose(Q,t){const e=1-Math.pow(1-clamp(t/.45,0,1),3),b=clamp((t-.55)/.45,0,1);Q.spine=[0,.4-e+.6*b,-.3*(1-b)];Q.shR=[-.25,1-2.4*e+1.4*b,1.2-.2*e];Q.elR=[0,0,.9-.75*e+.5*b];Q.hdR=[0,0,.4-.8*e+.4*b];Q.shL=[.55,0,-.3*e];Q.elL=[0,0,.5];lunge(Q,1-.6*b);Q.dy=-1.8+1.2*b}
 function updPlayerM(){const p=P,u=pm.userData,R=u.R,a=p.atk,kS=1-Math.exp(-adt*14),kF=1-Math.exp(-adt*40);pm.visible=true;pm.position.set(p.x,-(p.swimK||0)*(10.5+1.2*Math.sin(AT*3.2))-(p.diveK||0)*30,p.y);if(u.wg)u.wg.visible=(p.swimK||0)<.5;swimFoam();
   const sp=motion(u,p.x,p.y,.034),amt=clamp(sp/235,0,1),br=Math.sin(AT*2.4),Q={};WD=angDiff(u.mdir||0,p.facing);
   {let imp=0;if(u.pst!==p.state){if(u.pst==='dodge')imp=5;else if(p.state==='hurt')imp=4;else if(p.state==='exec'||p.state==='counter')imp=-3;u.pst=p.state}if(p.state==='attack'&&a&&a.slam&&u.phn!==p.hitN&&p.hitN>0)imp=6;u.phn=p.hitN;squash(u,imp)}let yaw=-p.facing,k=kS,roll=0,bl=1,direct=0;
@@ -5165,7 +5173,7 @@ function updPlayerM(){const p=P,u=pm.userData,R=u.R,a=p.atk,kS=1-Math.exp(-adt*1
     Q.thL=[.1,0,.14+.2*ab+.2*b*(1-c)];Q.thR=[-.1,0,-.12+.05*ab+.05*b*(1-c)];Q.knL=[0,0,-.12-.3*ab-1.5*b*(1-.75*c)];Q.knR=[0,0,-.1-.35*ab-1.6*b*(1-.75*c)];Q.dy=-.3-.8*ab-6.6*b*(1-.7*c);u.fallK=c*c;k=kF;Q.noStab=1}
   else if(p.hp<=0){u.deadT+=adt;Q.spine=[0,0,.3];Q.head=[0,0,.4];Q.shL=[.9,0,.6];Q.shR=[-.9,0,.6];Q.knL=Q.knR=[0,0,-.4];k=kF}
   else switch(p.state){
-  case'idle':if(amt>.05){walk(Q,u.ph,amt);Q.spine[2]-=.1*amt;Q.shL=[.15,0,-Math.sin(u.ph)*.55*amt];Q.shR=[-.2,0,.45+Math.sin(u.ph)*.15*amt]}break;
+  case'idle':if(amt>.05){walk(Q,u.ph,amt);Q.spine[2]-=.1*amt;Q.shL=[.15,0,-Math.sin(u.ph)*.55*amt];Q.shR=[-.2,0,.45+Math.sin(u.ph)*.15*amt]}if(A.act){castPose(Q,amt);k=kF}else if(p.relT>G.time-.36&&p.relId!=='time'&&p.relId!=='form'){relPose(Q,(G.time-p.relT)/.36);k=kF;bl=1.15}break;
   case'charge':{const ck=clamp((p.chargeT-.2)/.6,0,1),tr=ck>=1?Math.sin(AT*45)*.025:0;Q.spine=[0,-.5+tr,-.16];Q.shR=[-.3,0,-.5];Q.elR=[0,0,1.95];Q.shL=[.15,-.3,1.25];Q.elL=[0,0,.2];
     Q.thL=[.2,0,.5];Q.knL=[0,0,-.75];Q.thR=[-.2,0,-.5];Q.knR=[0,0,-.35];Q.dy=-1.6-ck*.7;k=kF;break}
   case'attack':{k=p.t>a.w+a.a?kS*1.5:kF;const tt=p.t,act=clamp((tt-a.w)/a.a,0,1);
@@ -5179,15 +5187,15 @@ function updPlayerM(){const p=P,u=pm.userData,R=u.R,a=p.atk,kS=1-Math.exp(-adt*1
       Q.shL=[.6,0,wd?.3:-.3-.3*ea];Q.elL=[0,0,.5];lunge(Q,wd?big*.4:big);if(flip<0){const a1=Q.thL,a2=Q.knL;Q.thL=Q.thR;Q.knL=Q.knR;Q.thR=a1;Q.knR=a2}Q.dy=wd?-.5:-1-.7*big;Q.ftR=[0,0,.4]}
     break}
   case'dodge':if(p.stepD){k=kF;const sd=Math.sign(Math.sin(Math.atan2(p.dy,p.dx)-p.facing))||1;Q.spine=[.35*sd,-.3*sd,-.5];Q.head=[0,.3*sd,.1];Q.shR=[-.3,-.9,.9];Q.elR=[0,0,.4];Q.hdR=[0,0,.5];Q.shL=[.5,0,-.2];Q.elL=[0,0,.7];lunge(Q,1.5);Q.dy=-3.2;Q.noStab=1;break}{yaw=-Math.atan2(p.dy,p.dx);k=kF;const dk=clamp(p.t/.3,0,1);
-    {roll=-TAU*dk;Q.spine=[0,0,-.7];Q.head=[0,0,-.4];Q.thL=[0,0,1.6];Q.thR=[0,0,1.5];Q.knL=[0,0,-2.2];Q.knR=[0,0,-2.1];Q.shR=[-.2,0,1.1];Q.elR=[0,0,1.4];Q.shL=[.2,0,1];Q.elL=[0,0,1.6];Q.dy=-3.5;break}}
-  case'parry':if(p.gcut){const g=clamp(p.t/.18,0,1),e2=g*g*(3-2*g);lunge(Q,.9);Q.spine=[0,.5-1*e2,-.2];Q.shR=[-.3,1.2-2.1*e2,.7+1.1*e2];Q.elR=[0,0,.5-.4*e2];Q.hdR=[0,0,-.4];Q.shL=[.4,0,.2];Q.elL=[0,0,.8];Q.dy=-1.8;k=kF;bl=1.1;break}if(amt>.05)walk(Q,u.ph,amt);else lunge(Q,.4);Q.spine=[0,.3,-.05];Q.shR=[-.35,.95,1.3];Q.elR=[0,0,.55];Q.shL=[-.1,-.1,1.2];Q.elL=[0,0,1];Q.dy=-1.2;k=kF;break;
+    {roll=-TAU*dk;Q.spine=[0,0,-.7];Q.head=[0,0,-.4];Q.thL=[0,0,1.6];Q.thR=[0,0,1.5];Q.knL=[0,0,-2.2];Q.knR=[0,0,-2.1];Q.shR=[-.35,.3,1.3];Q.elR=[0,0,1.9];Q.hdR=[0,0,1.4];Q.shL=[.2,0,1];Q.elL=[0,0,1.6];Q.dy=-3.5;bl=.92;break}}
+  case'parry':if(p.gcut){const g=clamp(p.t/.18,0,1),e2=g*g*(3-2*g);lunge(Q,.9);Q.spine=[0,.5-1*e2,-.2];Q.shR=[-.3,1.2-2.1*e2,.7+1.1*e2];Q.elR=[0,0,.5-.4*e2];Q.hdR=[0,0,-.4];Q.shL=[.4,0,.2];Q.elL=[0,0,.8];Q.dy=-1.8;k=kF;bl=1.1;break}if(amt>.05)walk(Q,u.ph,amt);else lunge(Q,p.guard?.7:.4);{const g=clamp(p.t/.06,0,1),fx=clamp(p.parryFx/.3,0,1);Q.spine=[0,.3*g-.35*fx,-.05-(p.guard?.12:0)];Q.shR=[-.35,.95*g-.2*(1-g)-.9*fx,.6+.7*g+.25*fx];Q.elR=[0,0,1-.45*g-.3*fx];Q.hdR=[0,0,-.3*g+.6*fx];Q.shL=[-.1,-.1,1.2*g];Q.elL=[0,0,1];Q.dy=p.guard?-2:-1.2}k=kF;break;
   case'form':{const F=A.form,ps=F?F.pose:'lunge',ft=F?F.t/F.dur:0;k=kF;
     if(ps==='spin'){yaw=-p.facing-AT*20;Q.spine=[0,0,-.25];Q.shR=[-.2,-1.4,1.2];Q.elR=[0,0,.1];Q.shL=[.2,1.4,1.2];Q.elL=[0,0,.1];lunge(Q,.5);Q.dy=-1.4}
     else if(ps==='flip'){roll=-TAU*2*ft;Q.spine=[0,0,-.7];Q.head=[0,0,-.4];Q.thL=[0,0,1.6];Q.thR=[0,0,1.5];Q.knL=[0,0,-2.2];Q.knR=[0,0,-2.1];Q.shR=[-.2,-1.2,1.1];Q.elR=[0,0,.3];Q.shL=[.2,0,1];Q.elL=[0,0,1.6];Q.dy=4*Math.sin(PI*ft)}
     else if(ps==='leap'){const up=Math.sin(PI*clamp(ft/.7,0,1));Q.spine=[0,.3,-.2-.5*ft];Q.shR=[-.3,-.6,2.6-2.2*clamp((ft-.6)/.15,0,1)];Q.elR=[0,0,.2];Q.shL=[.3,.4,2.2-1.8*clamp((ft-.6)/.15,0,1)];Q.elL=[0,0,.3];Q.thL=[0,0,.8*up];Q.knL=[0,0,-1.2*up];Q.thR=[0,0,.3*up];Q.knR=[0,0,-.8*up];Q.dy=16*up;bl=1.2}
-    else if(ps==='still'){Q.spine=[0,0,.1];Q.head=[0,0,.2];Q.shR=[-.3,0,2.4];Q.elR=[0,0,.3];Q.shL=[.3,0,2.4];Q.elL=[0,0,.3];Q.dy=-.6}
-    else{Q.spine=[0,.4,-.6];Q.head=[0,0,.3];Q.shR=[-.2,-1.5,1];Q.elR=[0,0,.1];Q.shL=[.7,0,-.6];Q.elL=[0,0,.3];lunge(Q,1.4);Q.dy=-2.6;bl=1.2}break}
-  case'art':Q.spine=[0,.4,-.6];Q.head=[0,0,.3];Q.shR=[-.2,-1.5,1];Q.elR=[0,0,.1];Q.shL=[.7,0,-.6];Q.elL=[0,0,.3];lunge(Q,1.4);Q.dy=-2.6;bl=1.3;k=kF;break;
+    else if(ps==='still'){const d=clamp((ft-.72)/.14,0,1),e=d*d;Q.spine=[0,0,.1-.7*e];Q.head=[0,0,.2+.1*e];Q.shR=[-.3,0,2.4-1.6*e];Q.elR=[0,0,.3-.2*e];Q.shL=[.3,0,2.4-1.6*e];Q.elL=[0,0,.3-.2*e];if(e>0)lunge(Q,1.1*e);Q.dy=-.6-1.8*e;bl=1+.25*e}
+    else{const c=clamp((ft-.06)/.4,0,1),e=c*c*(3-2*c);Q.spine=[0,.7-1.3*e,-.6];Q.head=[0,-.2*e,.3];Q.shR=[-.2,1.2-2.8*e,1+.25*Math.sin(PI*e)];Q.elR=[0,0,.7*(1-e)+.1];Q.hdR=[0,0,.4-.7*e];Q.shL=[.7,.3-.5*e,-.6];Q.elL=[0,0,.3];lunge(Q,1.4);Q.dy=-2.6;bl=1.2}break}
+  case'art':{const w=clamp(p.t/.08,0,1),c=clamp((p.t-.08)/.16,0,1),e=c*c*(3-2*c);Q.spine=[0,.6-1.1*e,-.3-.3*w];Q.head=[0,-.3*e,.3];Q.shR=[-.25,1.1-2.7*e,.9+.5*w-.3*e];Q.elR=[0,0,.9*(1-e)+.08];Q.hdR=[0,0,.5-.8*e];Q.shL=[.6,.2-.6*e,-.4];Q.elL=[0,0,.4];lunge(Q,.8+.6*w);Q.dy=-1.6-1*w;bl=1.3;k=kF;break}
   case'exec':k=kF;if(p.t<.12){Q.spine=[0,0,.2];Q.shR=[-.25,0,2.7];Q.elR=[0,0,.5];Q.shL=[.25,0,2.6];Q.elL=[0,0,.6];Q.dy=.6}
     else{Q.spine=[0,0,-.6];Q.head=[0,0,.2];Q.shR=[-.15,0,.95];Q.elR=[0,0,.1];Q.shL=[.15,0,.95];Q.elL=[0,0,.15];lunge(Q,1.2);Q.dy=-2.4}break;
   case'counter':Q.spine=[0,.4,-.6];Q.head=[0,0,.3];Q.shR=[-.2,p.t<.1?-1.5:1.2,1.1];Q.elR=[0,0,.1];Q.shL=[.7,0,-.6];Q.elL=[0,0,.3];lunge(Q,1.4);Q.dy=-2.6;bl=1.25;k=kF;break;
