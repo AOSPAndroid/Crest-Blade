@@ -91,7 +91,8 @@ Fonts come from Google Fonts (Gowun Batang, Nanum Brush Script, and Yuji Boku fo
 - Paired element: `subEl()` is the element swapped from (`P.sub`). `swingFx` draws its slash inside the main one and `subHit` applies its status. `EMAX` caps owned elements at three (`offerCards` and `elemCard`).
 - Charged attacks: `WPN[id].charge(p,a,base)` runs from `doHit` when the charged thrust lands; returning true replaces the thrust's own hit.
 - Scene shaders: `RIM` (every toon material from `mat()`), `FOL` (foliage sway, assigned in `storyMats`), `WATER`. All take time from `grassU`.
-- Snow is `frost` in code (`frostHit`, `frostReact`, `castBlizzard`, `frostUlt`, `blizz`); it slows through `e.frostN` in `updEnemy`.
+- Snow is `frost` in code (`frostHit`, `frostReact`, `castBlizzard`, `frostUlt`, `blizz`); it slows through `e.frostN` in `updEnemy`. On fair-fight foes (`e.rv`: the duel rival and zone-control bots) the chill is 3% a stack (15% at most, not 65%), lasts 2.5 s, and a full chill is frostbite (8 + 4 x Snow level, stacks reset) instead of a freeze; any freeze on them lasts 0.7 s at most and respects `frzImm`, and Snow's ultimate adds posture to zone bots instead of freezing them. Before this the rival under Snow ran at about a third of its speed, wind-ups included.
+- Grand Art balance: `GBAL[element]` multiplies the Grand Art's damage scale (`sc`, damage only in every cast function; ultimates keep the unscaled `sc0`). Measured on one held duel rival at difficulty 5, full charge, whole life, before and after: Wind 259 to 181, Bolt 216 to 177, Fire 159, Moon 133 to 146, Light 86 to 138, Venom 112 to 116, Earth 48 to 115, Wood 64 to 115, Darkness 63 to 113, Water 64 to 121, Snow 87 to 120. Plain cuts at level 1 were already close (52 a second, Moon 66, Fire and Venom 59) and are unchanged. Re-measure the same way after changing an art.
 
 ## Polish pass: art bar, see-through, sound, numbers
 
